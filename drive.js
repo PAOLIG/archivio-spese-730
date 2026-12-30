@@ -2,7 +2,7 @@
    Il token resta in memoria: chiudendo la pagina si perde. */
 self.Drive=({docs,draft,names,catName,saveDoc,kv,changed})=>{
 const C=self.GOOGLE||{},SCOPE='https://www.googleapis.com/auth/drive.file',API='https://www.googleapis.com/drive/v3/',UP='https://www.googleapis.com/upload/drive/v3/files',FT='application/vnd.google-apps.folder';
-const st={on:!!(C.clientId&&C.apiKey),ready:false,busy:false,err:'',ask:null,root:null,mail:'',dirs:{},trash:[]};
+const st={on:!!(C.clientId&&C.apiKey),ready:false,busy:false,err:'',ask:null,mk:null,root:null,mail:'',dirs:{},trash:[]};
 let tok='',until=0,cli=null,again=false,seen=new Set,wait=null;
 const save=()=>kv('gd',{root:st.root,mail:st.mail,dirs:st.dirs,trash:st.trash});
 const logged=()=>!!tok&&Date.now()<until;
@@ -48,6 +48,22 @@ const dir=async(k,name,parent,fresh)=>{let d=st.dirs[k];
   st.make=null;st.dirs[k]=d;await save()}
  if(d.own&&d.n!==name){await json(API+'files/'+d.id,'PATCH',{name});d.n=name;await save()}
  seen.add(k);return d};
+/* Nuova cartella in un punto scelto: "Il mio Drive" oppure dentro una cartella indicata nella finestra di Google */
+const mkOpen=()=>{if(!logged())return login();st.mk={name:st.ask?.name||(st.root?'':'Denuncia dei Redditi'),parent:st.ask?{id:st.ask.parent,n:st.ask.k.includes('/')?st.dirs[st.ask.k.split('/')[0]].n:st.root.n}:null,use:st.ask?'ask':st.root?'':'root',k:st.ask?.k};st.err='';changed()};
+const mkClose=()=>{st.mk=null;st.err='';changed()};
+const mkWhere=async()=>{const m=st.mk;if(!m)return;if(!logged())return login();const f=await pick('Dove creare la cartella');if(f&&st.mk===m){m.parent=f;changed()}};
+const mkRoot=()=>{if(st.mk){st.mk.parent=null;changed()}};
+const mkDo=async()=>{const m=st.mk;if(!m||m.busy)return;if(!logged())return login();const name=m.name.replace(/\s+/g,' ').trim();
+ if(!name){st.err='Scrivi il nome della cartella.';return changed()}
+ m.busy=true;st.err='';changed();const pid=m.parent?.id||'root';
+ try{const q=`'${pid}' in parents and mimeType='${FT}' and trashed=false and name='${name.replace(/[\\']/g,'\\$&')}'`;
+  if((await call(API+'files?fields=files(id)&q='+encodeURIComponent(q))).files.length)throw Error('In questo punto l’app ha già creato una cartella con lo stesso nome.');
+  const f={id:(await json(API+'files?fields=id','POST',{name,mimeType:FT,parents:[pid]})).id,n:name};
+  st.mk=null;st.made='Cartella “'+name+'” creata in '+(m.parent?.n||'Il mio Drive')+'.';
+  if(m.use==='root'&&!st.root){st.root=f;st.dirs={};seen.clear()}
+  else if(m.use==='ask'&&st.ask?.k===m.k){st.dirs[m.k]=f;st.ask=null}
+  await save()}catch(e){m.busy=false;st.err=e.code===404?'Cartella di destinazione non trovata: sceglila di nuovo.':e.message}
+ changed();if(!st.mk)sync()};
 const answer=async how=>{const a=st.ask;if(!a)return;if(!logged())return login();
  if(how==='pick'){const f=await pick('Scegli la cartella '+a.name,a.parent);if(!f)return;if(f.id===st.root.id||Object.values(st.dirs).some(d=>d.id===f.id)){st.err='Questa cartella è già usata per altro: scegline un’altra.';return changed()}st.dirs[a.k]=f;await save()}else st.make=a.k;
  st.ask=null;st.err='';changed();sync()};
@@ -81,4 +97,4 @@ const drop=async(fs,later)=>{const ids=fs.map(f=>f.g?.id).filter(Boolean);if(!id
 const undrop=async fs=>{for(const f of fs)if(f.g){if(st.trash.includes(f.g.id))st.trash=st.trash.filter(x=>x!==f.g.id);else delete f.g}await save();changed()};
 const init=async g=>{if(g)Object.assign(st,{root:g.root||null,mail:g.mail||'',dirs:g.dirs||{},trash:g.trash||[]});load()};
 addEventListener('online',()=>st.ready?sync():load());
-return{st,init,logged,login,logout,chooseRoot,answer,sync,drop,undrop,todo}};
+return{st,init,logged,login,logout,chooseRoot,answer,sync,drop,undrop,todo,mkOpen,mkClose,mkWhere,mkRoot,mkDo}};

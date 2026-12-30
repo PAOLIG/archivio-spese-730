@@ -236,22 +236,24 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   S[k].splice(i,1);if(who===x.id)who='';if(draft?.[f]===x.id)draft[f]='';setSave();render();toast(`“${x.n}” tolto`,()=>{S[k].splice(i,0,x);setSave();render()})}
 });
 let gone=[];
+document.addEventListener('input',e=>{if(e.target.id==='mkn'&&G.st.mk)G.st.mk.name=e.target.value});
 /* Google Drive (drive.js) */
-const G=Drive({docs:()=>docs,draft:()=>draft,names,catName:id=>clean(nm('cats',id))||'Altro',saveDoc:putDoc,kv,changed:()=>gdUI()});
+const G=Drive({docs:()=>docs,draft:()=>draft,names,catName:id=>clean(nm('cats',id))||'Altro',saveDoc:putDoc,kv,changed:()=>{gdUI();if(G.st.made){toast(G.st.made);G.st.made=''}}});
 const gst=d=>!d.files.length||!G.st.on?'':G.todo().some(x=>x.d.id===d.id)?'Non ancora salvato su Drive.':'Salvato su Drive.';
 const gdUI=()=>{const s=G.st,el=$('#gd'),x=$('#gst');if(x){const d=docs.find(d=>d.id===cur);if(d)x.textContent=gst(d)}if(!el)return;
  const n=G.todo().length+s.trash.length,set=view==='set',bt=(id,t,go)=>`<button type="button" class="${go?'go':'b2'}" data-gd="${id}">${t}</button>`,file=n===1?'1 modifica da salvare':n+' modifiche da salvare';let p='',b='';
  if(!s.on){p=set?'Collegamento non ancora configurato: mancano i codici Google nel file config.js.':''}
  else if(!s.ready)p=s.err?'':'Carico l’accesso a Google…';
- else if(s.ask){p=`Su Drive hai già la cartella <b>${esc(s.ask.name)}</b>${s.ask.k.includes('/')?' dentro '+esc(s.dirs[s.ask.k.split('/')[0]]?.n||''):''}? Se c’è, sceglila: così non si crea un doppione.`;b=bt('pick','Scegli la mia cartella',1)+bt('make','Non c’è, creala')}
+ else if(s.mk&&G.logged()){const m=s.mk;p=`<label><span class="lb">Nuova cartella su Drive</span><input type="text" id="mkn" maxlength="80" placeholder="Nome della cartella" autocomplete="off" value="${esc(m.name)}"></label></p><p>Posizione: <b>${esc(m.parent?.n||'Il mio Drive')}</b>${m.use==='root'?'<br><small>Diventa la cartella dell’archivio.</small>':m.use==='ask'?'<br><small>Qui andranno i documenti in attesa.</small>':''}`;b=m.busy?'':bt('mkDo','Crea',1)+bt('mkWhere','Scegli posizione')+(m.parent?bt('mkRoot','Il mio Drive'):'')+bt('mkClose','Annulla')}
+ else if(s.ask){p=`Su Drive hai già la cartella <b>${esc(s.ask.name)}</b>${s.ask.k.includes('/')?' dentro '+esc(s.dirs[s.ask.k.split('/')[0]]?.n||''):''}? Se c’è, sceglila: così non si crea un doppione.`;b=bt('pick','Scegli la mia cartella',1)+bt('make','Non c’è, creala')+bt('mkOpen','Creala in un altro punto')}
  else if(!G.logged()){p=s.root?(n?`Drive: ${file}.`:set?'Tutto salvato su Drive.':''):'Collega il tuo Google Drive per salvare i documenti. L’app vede solo i file che crea e le cartelle che scegli.';b=p?bt('login','Accedi con Google',1):''}
- else if(!s.root){p='Scegli su Drive la cartella <b>Denuncia dei Redditi</b>.';b=bt('root','Scegli la cartella',1)}
+ else if(!s.root){p='Scegli su Drive la cartella <b>Denuncia dei Redditi</b>.';b=bt('root','Scegli la cartella',1)+bt('mkOpen','Crea una nuova cartella')}
  else if(s.busy)p=`Salvo su Drive… ${n?file+'.':''}`;
  else if(n){p=`Drive: ${file}.`;b=bt('sync','Salva ora',1)}
  else p=set?'Tutto salvato su Drive.':'';
- if(set&&s.root){p+=`<br><small>Cartella: ${esc(s.root.n)}. Account: ${esc(s.mail)}</small>`;if(G.logged()&&!s.busy&&!s.ask)b+=bt('root','Cambia cartella')+bt('logout','Esci')}
+ if(set&&s.root&&!s.mk){p+=`<br><small>Cartella: ${esc(s.root.n)}. Account: ${esc(s.mail)}</small>`;if(G.logged()&&!s.busy&&!s.ask)b+=bt('mkOpen','Nuova cartella')+bt('root','Cambia cartella')+bt('logout','Esci')}
  const h=p||s.err?`<div class="gd">${p?`<p>${p}</p>`:''}${s.err?`<p class="er">${esc(s.err)}</p>`:''}${b?`<div class="chips">${b}</div>`:''}</div>`:'';if(el._h!==h){el._h=h;el.innerHTML=h}};
-document.addEventListener('click',e=>{const a=e.target.closest('[data-gd]')?.dataset.gd;if(a)({login:G.login,logout:G.logout,root:G.chooseRoot,sync:G.sync,pick:()=>G.answer('pick'),make:()=>G.answer('make')})[a]()});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-gd]')?.dataset.gd;if(a)({login:G.login,logout:G.logout,root:G.chooseRoot,sync:G.sync,pick:()=>G.answer('pick'),make:()=>G.answer('make'),mkOpen:G.mkOpen,mkClose:G.mkClose,mkWhere:G.mkWhere,mkRoot:G.mkRoot,mkDo:G.mkDo})[a]()});
 document.addEventListener('input',e=>{const t=e.target;if(view!=='new'||t.type==='file')return;
  if(t.name==='cat'){draft.cat=t.value;draft.catAuto=0;fill()}else if(t.name==='person'){draft.who=t.value;draft.whoAuto=0}else if(t.name==='yr'){draft.year=+t.value;draft.yt=1}
  else if(t.id==='date'){draft.date=t.value;draft.dt=1;const y=+t.value.slice(0,4);if(!draft.yt&&y>2000&&y<=new Date().getFullYear()){draft.year=y;const r=$('#yr-'+y);if(r)r.checked=true;else{render();$('#date').focus()}}}
