@@ -1,0 +1,22 @@
+# Collegare l'app al tuo Google Drive
+
+Serve l'indirizzo web dell'app, per esempio `https://paolig.github.io`. Nei passaggi sotto è indicato come INDIRIZZO (senza niente dopo il dominio).
+I nomi dei menu di Google possono cambiare leggermente.
+
+1. **Progetto.** Apri https://console.cloud.google.com con l'account Google che contiene la cartella "Denuncia dei Redditi" e crea un nuovo progetto, per esempio "Archivio 730".
+2. **API.** In "API e servizi" > "Libreria" attiva **Google Drive API** e **Google Picker API**.
+3. **Schermata di consenso** (Google Auth Platform). Tipo di utenti: Esterno. Aggiungi il solo permesso `https://www.googleapis.com/auth/drive.file`. In "Pubblico" pubblica l'app ("In produzione"): in "Test" l'autorizzazione scade dopo 7 giorni.
+4. **ID client.** In "Credenziali" crea un "ID client OAuth" di tipo **Applicazione web**. In "Origini JavaScript autorizzate" scrivi INDIRIZZO. Non servono URI di reindirizzamento.
+5. **Chiave API.** In "Credenziali" crea una "Chiave API" e limitala:
+   - siti web: `INDIRIZZO/*` e `https://docs.google.com/*`
+   - API: Google Picker API e Google Drive API
+6. **Codici.** Copia ID client e chiave API nel file `config.js`. Il "client secret" non serve: non inserirlo e non inviarlo a nessuno.
+
+## Primo accesso
+Apri l'app in Chrome, tocca **Accedi con Google**, poi scegli la cartella "Denuncia dei Redditi". Quando l'app chiede se la cartella dell'anno o del tipo di spesa esiste già, sceglila: l'app non vede le cartelle che non ha creato, quindi senza la tua scelta creerebbe un doppione.
+
+## Cosa può fare l'app
+- Crea, rinomina, sposta e mette nel cestino i file che ha creato lei.
+- Non vede gli altri file del tuo Drive e non legge Gmail.
+- L'accesso dura circa un'ora e non viene memorizzato: poi si tocca di nuovo **Accedi con Google**.
+- Per togliere il permesso: https://myaccount.google.com/connections

@@ -1,0 +1,84 @@
+/* Salvataggio su Google Drive dal browser. Permesso unico: drive.file (solo file creati dall'app e cartelle scelte da te).
+   Il token resta in memoria: chiudendo la pagina si perde. */
+self.Drive=({docs,draft,names,catName,saveDoc,kv,changed})=>{
+const C=self.GOOGLE||{},SCOPE='https://www.googleapis.com/auth/drive.file',API='https://www.googleapis.com/drive/v3/',UP='https://www.googleapis.com/upload/drive/v3/files',FT='application/vnd.google-apps.folder';
+const st={on:!!(C.clientId&&C.apiKey),ready:false,busy:false,err:'',ask:null,root:null,mail:'',dirs:{},trash:[]};
+let tok='',until=0,cli=null,again=false,seen=new Set,wait=null;
+const save=()=>kv('gd',{root:st.root,mail:st.mail,dirs:st.dirs,trash:st.trash});
+const logged=()=>!!tok&&Date.now()<until;
+class Stop extends Error{}
+const script=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(Error('Google non raggiungibile'));document.head.append(s)});
+const load=async()=>{if(!st.on||st.ready)return;try{await Promise.all([script('https://accounts.google.com/gsi/client'),script('https://apis.google.com/js/api.js').then(()=>new Promise((ok,no)=>gapi.load('picker',{callback:ok,onerror:()=>no(Error('Finestra di scelta non caricata'))})))]);
+  cli=google.accounts.oauth2.initTokenClient({client_id:C.clientId,scope:SCOPE,callback:r=>wait?.(r),error_callback:e=>wait?.({error:e.type})});st.ready=true;st.err=''}catch(e){st.err=e.message+': controlla la connessione e ricarica la pagina.'}changed()};
+
+/* Va chiamato da un tocco, altrimenti il browser blocca la finestra */
+const login=()=>{if(!st.ready||wait)return;st.err='';
+ wait=async r=>{wait=null;
+  if(r.error){st.err=r.error==='popup_failed_to_open'?'Il browser ha bloccato la finestra di Google: tocca di nuovo Accedi.':r.error==='popup_closed'||r.error==='access_denied'?'Accesso non completato.':'Accesso non riuscito: '+r.error;return changed()}
+  if(!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE)){st.err='Manca il permesso su Drive: accedi di nuovo e consenti l’accesso.';return changed()}
+  tok=r.access_token;until=Date.now()+(+r.expires_in-60)*1e3;
+  try{const m=(await call(API+'about?fields=user(emailAddress)')).user.emailAddress;
+   if(st.mail&&st.root&&m!==st.mail){tok='';st.err='Hai scelto '+m+', ma l’archivio è collegato a '+st.mail+'.';return changed()}
+   st.mail=m;await save()}catch(e){tok='';st.err=e.message}
+  changed();sync()};
+ cli.requestAccessToken({prompt:'',...(st.mail?{login_hint:st.mail}:{})})};
+/* Non revoca il permesso: revocandolo l'app perderebbe l'accesso alle cartelle già scelte */
+const logout=()=>{tok='';changed()};
+
+const call=async(u,o={})=>{let r;try{r=await fetch(u,{...o,headers:{Authorization:'Bearer '+tok,...o.headers}})}catch{throw new Stop('Connessione assente: riprovo quando tocchi Salva ora.')}
+ if(r.ok)return r.status===204?{}:r.json();
+ const j=await r.json().catch(()=>({})),why=j.error?.errors?.[0]?.reason||'';
+ if(r.status===401){tok='';throw new Stop('Accesso scaduto: tocca Accedi.')}
+ if(why==='storageQuotaExceeded')throw new Stop('Lo spazio su Google Drive è finito.');
+ if(r.status===429||r.status>=500||/rateLimit/i.test(why))throw new Stop('Google Drive è occupato: riprova tra poco.');
+ throw Object.assign(Error(j.error?.message||'Errore di Google Drive '+r.status),{code:r.status})};
+const json=(u,method,b)=>call(u,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+const newId=async()=>(await call(API+'files/generateIds?count=1&space=drive')).ids[0];
+
+const pick=(title,parent)=>new Promise(ok=>{const P=google.picker,v=new P.DocsView(P.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes(FT);if(parent)v.setParent(parent);
+ new P.PickerBuilder().addView(v).setTitle(title).setLocale('it').setOAuthToken(tok).setDeveloperKey(C.apiKey).setAppId(C.clientId.split('-')[0]).setCallback(d=>{if(d.action===P.Action.PICKED)ok({id:d.docs[0].id,n:d.docs[0].name});else if(d.action===P.Action.CANCEL)ok(null)}).build().setVisible(true)});
+const chooseRoot=async()=>{if(!logged())return login();const f=await pick('Scegli la cartella Denuncia dei Redditi');if(!f||f.id===st.root?.id)return;st.root=f;st.dirs={};st.ask=null;st.err='';seen.clear();await save();changed();sync()};
+
+/* Trova la cartella dell'anno o del tipo. Le cartelle esistenti che l'app non può vedere si scelgono a mano: niente doppioni */
+const dir=async(k,name,parent,fresh)=>{let d=st.dirs[k];
+ if(d&&!seen.has(k)){const g=await call(API+'files/'+d.id+'?fields=trashed,name').catch(e=>{if(e.code===404)return null;throw e});if(!g||g.trashed){delete st.dirs[k];await save();d=null}}
+ if(!d){const q=`'${parent}' in parents and mimeType='${FT}' and trashed=false and name='${name.replace(/[\\']/g,'\\$&')}'`,f=(await call(API+'files?fields=files(id,name)&q='+encodeURIComponent(q))).files[0];
+  if(f)d={id:f.id,n:f.name};else if(fresh||st.make===k){const c=await json(API+'files?fields=id','POST',{name,mimeType:FT,parents:[parent]});d={id:c.id,n:name,own:1}}
+  else{st.ask={k,name,parent};throw new Stop('')}
+  st.make=null;st.dirs[k]=d;await save()}
+ if(d.own&&d.n!==name){await json(API+'files/'+d.id,'PATCH',{name});d.n=name;await save()}
+ seen.add(k);return d};
+const answer=async how=>{const a=st.ask;if(!a)return;if(!logged())return login();
+ if(how==='pick'){const f=await pick('Scegli la cartella '+a.name,a.parent);if(!f)return;if(f.id===st.root.id||Object.values(st.dirs).some(d=>d.id===f.id)){st.err='Questa cartella è già usata per altro: scegline un’altra.';return changed()}st.dirs[a.k]=f;await save()}else st.make=a.k;
+ st.ask=null;st.err='';changed();sync()};
+
+const setG=async(id,fid,g)=>{const d=docs().find(x=>x.id===id),f=d?.files.find(x=>x.id===fid),w=draft()?.files.find(x=>x.id===fid);if(w)w.g=g;if(f){f.g=g;await saveDoc(d)}return!!f};
+const want=(d,i)=>[d.year+1,d.cat,catName(d.cat),names(d)[i]].join('|');
+const todo=()=>docs().filter(d=>!d.ex).flatMap(d=>d.files.map((f,i)=>({d,f,i}))).filter(({d,f,i})=>f.g?.s!==want(d,i));
+const one=async({d,f,i})=>{const y=String(d.year+1),s=want(d,i),name=names(d)[i];
+ const Y=await dir(y,y,st.root.id),K=await dir(y+'/'+d.cat,catName(d.cat),Y.id,Y.own);
+ let g=f.g;if(!g){g={id:await newId()};if(!await setG(d.id,f.id,g))return}
+ if(!g.s){const b='archivio'+Math.random().toString(36).slice(2),type=f.blob.type||'application/pdf';
+  const body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({id:g.id,name,parents:[K.id]})}\r\n--${b}\r\nContent-Type: ${type}\r\n\r\n`,f.blob,`\r\n--${b}--`]);
+  let made=true;await call(UP+'?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body}).catch(e=>{if(e.code!==409)throw e;made=false});
+  if(made){await setG(d.id,f.id,{id:g.id,p:K.id,s});return}}
+ const now=await call(API+'files/'+g.id+'?fields=parents,trashed').catch(e=>{if(e.code===404)return null;throw e});
+ if(!now||now.trashed){await setG(d.id,f.id,undefined);again=true;return}
+ const old=(now.parents||[]).filter(p=>p!==K.id);
+ await json(API+'files/'+g.id+'?fields=id'+(old.length||!now.parents?'&addParents='+K.id+(old.length?'&removeParents='+old.join(','):''):''),'PATCH',{name});
+ await setG(d.id,f.id,{id:g.id,p:K.id,s})};
+
+const sync=async()=>{if(!st.on||!st.root||!logged())return;if(st.busy){again=true;return}
+ st.busy=true;st.err='';st.ask=null;changed();
+ try{do{again=false;let L,n=0;const bad=new Set;
+   while((L=todo().filter(x=>!bad.has(x.f.id))).length&&n++<500){const x=L[0];try{await one(x)}catch(e){if(e instanceof Stop)throw e;bad.add(x.f.id);st.err='Non salvato: '+names(x.d)[x.i]+'. '+e.message}changed()}
+   for(const id of[...st.trash]){await json(API+'files/'+id,'PATCH',{trashed:true}).catch(e=>{if(e.code!==404)throw e});st.trash=st.trash.filter(x=>x!==id);await save()}
+  }while(again)}
+ catch(e){if(e.message)st.err=e.message}
+ st.busy=false;changed()};
+/* File tolti dall'app: vanno nel cestino di Drive, da cui si recuperano */
+const drop=async(fs,later)=>{const ids=fs.map(f=>f.g?.id).filter(Boolean);if(!ids.length)return;st.trash=[...new Set([...st.trash,...ids])];await save();changed();later?setTimeout(sync,later):sync()};
+const undrop=async fs=>{for(const f of fs)if(f.g){if(st.trash.includes(f.g.id))st.trash=st.trash.filter(x=>x!==f.g.id);else delete f.g}await save();changed()};
+const init=async g=>{if(g)Object.assign(st,{root:g.root||null,mail:g.mail||'',dirs:g.dirs||{},trash:g.trash||[]});load()};
+addEventListener('online',()=>st.ready?sync():load());
+return{st,init,logged,login,logout,chooseRoot,answer,sync,drop,undrop,todo}};

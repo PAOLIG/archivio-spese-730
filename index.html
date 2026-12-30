@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Archivio spese 730</title>
+<meta name="robots" content="noindex"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1430);--ink:light-dark(#131a3a,#eef0ff);--soft:light-dark(#555d80,#adb5dc);--line:light-dark(#cfd4ea,#363f6e);--blue:light-dark(#2340b8,#2a46c4);--link:light-dark(#2340b8,#a9b8ff);--pink:light-dark(#ffc9d6,#6d2944);--yellow:light-dark(#ffe27a,#ffe27a);--field:light-dark(#fff,#182046);--err:light-dark(#b3123c,#ff9db4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;padding-bottom:104px}
+.w{max-width:600px;margin:auto;padding-inline:18px}
+header{background:var(--blue);color:#fff;padding-block:20px 1px}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+h2{font-size:20px;line-height:1.2;margin:28px 0 8px}
+p{margin:6px 0}small,.s{font-size:14px;color:var(--soft)}header small{color:#dfe5ff}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid light-dark(#131a3a,#ffe27a);outline-offset:2px}
+header :focus-visible{outline-color:#ffe27a}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top select{background:#fff;color:#131a3a;border:0;border-radius:8px;min-height:44px;padding:0 10px;font-weight:700}
+.slip{background:#fff;color:#131a3a;margin:20px 0 24px;padding:18px 18px 26px;position:relative;font-variant-numeric:tabular-nums;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/18px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/18px 100%}
+.slip div{display:flex;justify-content:space-between;gap:12px;padding:5px 0}
+.slip .tot{border-top:2px dashed #131a3a;margin-top:8px;padding-top:12px;align-items:baseline}.tot b:last-child{font-size:32px;line-height:1;font-weight:800}
+main{padding-top:14px}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:4px 18px;margin-inline:-18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;flex:none}.chip input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.chip span{display:flex;align-items:center;min-height:44px;padding:4px 14px;border:1.5px solid var(--line);border-radius:8px;font-weight:500}
+.chip input:checked+span{background:var(--yellow);border-color:var(--yellow);color:#131a3a;font-weight:700}
+.chip input:focus-visible+span{outline:3px solid var(--link);outline-offset:2px}
+.doc{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0}
+.doc b,.doc small{display:block;overflow-wrap:anywhere}.doc>b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.th{width:48px;height:58px;background:var(--pink);display:grid;place-items:center;font-size:13px;font-weight:800;overflow:hidden}.th img{width:100%;height:100%;object-fit:cover}
+.gh{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);z-index:2;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav div{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:8px;align-items:center;padding-block:10px}
+nav button{min-height:52px;border:0;background:none;border-radius:10px;font-weight:700;font-size:15px}nav [aria-current]{color:var(--link);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:3px}
+.go{text-align:center;background:var(--blue)!important;color:#fff!important;text-decoration:none!important;border:0;border-radius:10px;min-height:52px;font-weight:700;padding:0 18px}
+.wide{width:100%}
+.top button{flex:none}.b2{min-height:48px;border:1.5px solid var(--line);background:var(--field);border-radius:10px;font-weight:700;padding:0 14px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick label{position:relative;display:grid;place-items:center;align-content:center;gap:8px;min-height:120px;background:var(--pink);font-weight:700;border-radius:10px;text-align:center}
+.pick label+label{background:var(--yellow);color:#131a3a}
+.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.pick label:focus-within{outline:3px solid var(--link);outline-offset:2px}
+.pick svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.frm{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px}.frm svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.att{display:flex;align-items:center;gap:12px;min-height:48px;overflow-wrap:anywhere}.att input{width:24px;height:24px;flex:none;accent-color:var(--blue)}
+.files{display:grid;gap:8px;margin-top:10px}.files>div{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;overflow-wrap:anywhere}
+fieldset{border:0;padding:0;margin:24px 0 0}legend,.lb{display:block;font-weight:700;font-size:17px;padding:0;margin-bottom:8px}
+input[type=text],input[type=date],.sel{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:8px;background:var(--field);padding:0 12px;font-size:16px;-webkit-appearance:none;appearance:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px;align-items:end}
+#warn{background:var(--yellow);color:#131a3a;border-radius:10px;padding:12px 16px;margin:0 0 12px;font-weight:700}.go[aria-disabled=true]{background:light-dark(#d9ddf0,#2a3360)!important;color:light-dark(#555d80,#adb5dc)!important;cursor:not-allowed}
+#amst{margin-top:10px}#amst .chips{margin-top:8px}.miss{color:var(--err)}
+.path{background:light-dark(#e9edff,#1c2654);padding:14px 16px;margin:26px 0 16px;border-radius:10px;overflow-wrap:anywhere}
+.path ol{list-style:none;margin:6px 0 0;padding:0}.path li{padding:2px 0}
+.er{color:var(--err);font-weight:700;margin:8px 0 0}
+.big{max-width:100%;max-height:60vh;display:block;margin:12px auto}
+dl{margin:16px 0}dl div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}dt{color:var(--soft)}dd{margin:0;text-align:right;font-weight:700;overflow-wrap:anywhere}
+.row{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:8px}
+#toast{position:fixed;inset:auto 16px calc(92px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto;background:#131a3a;color:#fff;border:1px solid #5663a8;border-radius:10px;padding:8px 8px 8px 16px;display:flex;justify-content:space-between;align-items:center;min-height:52px;z-index:3}
+#toast button{background:#ffe27a;color:#131a3a;border:0;border-radius:8px;min-height:44px;padding:0 14px;font-weight:700}
+.gd{border:1.5px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0}.gd p:first-child{margin-top:0}.gd .chips{margin-top:10px}.gd .go{min-height:48px}
+</style></head><body>
+<div id="app"></div>
+<nav aria-label="Principale"><div class="w"><button id="n-home" data-go="home">Archivio</button><button id="n-new" class="go" data-new>Aggiungi</button><button id="n-set" data-go="set">Elenchi</button></div></nav>
+<div id="toast" role="status" hidden></div>
+<script src="lettura.js"></script>
+<script src="ritaglio.js"></script>
+<script src="config.js"></script>
+<script src="drive.js"></script>
+<script>{
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const now=()=>{const d=new Date;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const eur=n=>n.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'}),dmy=s=>s.split('-').reverse().join('/');
+const sum=a=>a.reduce((t,d)=>t+(d.amt||0),0);
+const amount=s=>{s=s.replace(/[€\s]/g,'');if(!s)return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return/^\d+(\.\d{1,2})?$/.test(s)?+s:NaN};
+const ROOT=['Denuncia dei Redditi ed ISEE','Denuncia dei Redditi'];
+let S={cats:['Spese mediche','CU','Istruzione','Casa e mutuo','Assicurazioni','Sport ragazzi','Lavori in casa','Altro'].map((n,i)=>({id:'c'+i,n})),
+ ppl:['Dichiarante','Coniuge','Figlio 1'].map((n,i)=>({id:'p'+i,n}))};
+const ex=(id,cat,who,date,desc,amt)=>({id,cat,who,date,desc,amt,year:2026,files:[],ex:1});
+let docs=[];
+let view='home',cur=null,year=null,who='',draft=null,db=null,tt,persist=true;
+
+/* Memoria del browser: solo su questo dispositivo */
+const open=()=>new Promise(r=>{try{const q=indexedDB.open('spese730',1);q.onupgradeneeded=()=>{q.result.createObjectStore('docs',{keyPath:'id'});q.result.createObjectStore('kv')};q.onsuccess=()=>r(q.result);q.onerror=q.onblocked=()=>r(null)}catch{r(null)}});
+const tx=(st,m,f)=>new Promise(r=>{if(!db)return r(null);try{const t=db.transaction(st,m),q=f(t.objectStore(st));t.oncomplete=()=>r(q?.result??true);t.onerror=t.onabort=()=>r(null)}catch{r(null)}});
+const kv=(k,v)=>tx('kv','readwrite',s=>v==null?s.delete(k):s.put(v,k));
+const putDoc=d=>tx('docs','readwrite',s=>s.put(d)),delDoc=id=>tx('docs','readwrite',s=>s.delete(id));
+const saveDraft=()=>kv('draft',draft);
+
+const urls=new Map,url=f=>{if(!urls.has(f.id))urls.set(f.id,URL.createObjectURL(f.img?new Blob([f.img.head,f.blob.slice(...f.img.at),f.img.tail],{type:'image/png'}):f.blob));return urls.get(f.id)};
+const nm=(l,id)=>S[l].find(x=>x.id===id)?.n||'';
+const isPic=f=>!!f.img||/^image\//.test(f.blob.type);
+const ext=f=>(f.name.match(/\.([a-z0-9]{2,5})$/i)?.[1]||(isPic(f)?'jpg':'pdf')).toLowerCase();
+const clean=s=>s.replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim();
+const base=d=>clean([d.date,nm('ppl',d.who),d.desc||nm('cats',d.cat)].filter(Boolean).join(' '));
+const names=d=>{const b=base(d),others=docs.filter(x=>x.id!==d.id&&x.year===d.year&&x.cat===d.cat&&base(x)===b&&docs.indexOf(x)<(docs.findIndex(y=>y.id===d.id)+1||1e9)).length;const p=b+(others?` (${others+1})`:'');
+ return(d.files.length?d.files:[{name:'x.pdf',blob:{type:''}}]).map((f,i,a)=>p+(a.length>1?` pag ${i+1}`:'')+'.'+ext(f))};
+const thumb=f=>`<span class="th">${!f?'Doc':isPic(f)?`<img alt="" src="${url(f)}">`:esc(ext(f).toUpperCase())}</span>`;
+const path=d=>`<b>Destinazione su Drive</b><ol><li>${esc(G.st.root?.n||ROOT.join(' / '))}</li><li>${d.year+1} / ${esc(clean(nm('cats',d.cat))||'tipo di spesa da scegliere')}</li>${names(d).map(n=>`<li><b>${esc(n)}</b></li>`).join('')}</ol>`;
+const head=(t,s,r='')=>`<header><div class="w"><div class="top"><h1>${t}</h1>${r}</div>${s}</div></header>`;
+const chips=(name,list,v)=>list.map(x=>`<label class="chip"><input type="radio" id="${name}-${esc(x.id)}" name="${name}" value="${esc(x.id)}" ${String(x.id)===String(v)?'checked':''}><span>${esc(x.n)}</span></label>`).join('');
+
+const V={
+home(){
+ const ys=[...new Set([new Date().getFullYear(),...docs.map(d=>d.year)])].sort((a,b)=>b-a);
+ if(!ys.includes(year))year=docs.length?Math.max(...docs.map(d=>d.year)):ys[0];
+ const all=docs.filter(d=>d.year===year),L=all.filter(d=>!who||d.who===who),by=S.cats.map(c=>[c,L.filter(d=>d.cat===c.id).sort((a,b)=>b.date.localeCompare(a.date))]).filter(x=>x[1].length);
+ return head('Archivio 730','',`<select id="year" aria-label="Anno">${ys.map(y=>`<option value="${y}" ${y===year?'selected':''}>Spese ${y}</option>`).join('')}</select>`).replace('</div></header>',`<small>Cartella ${year+1}${who?', '+esc(nm('ppl',who)):''}</small><div class="wrap"><div class="slip">${by.map(([c,l])=>`<div><span>${esc(c.n)}</span><b>${sum(l)?eur(sum(l)):l.length+(l.length>1?' documenti':' documento')}</b></div>`).join('')||'<div>Nessun documento</div>'}<div class="tot"><b>Totale</b><b>${eur(sum(L))}</b></div></div></div></div></header>`)+
+ `<main class="w"><div id="gd"></div><div class="filters" role="radiogroup" aria-label="Familiare">${chips('who',[{id:'',n:'Tutti'},...S.ppl],who)}</div>
+ ${docs.some(d=>d.ex)?`<p class="s">I documenti con “esempio” sono inventati. <button class="b2" id="noex">Togli esempi</button></p>`:''}
+ ${by.map(([c,l])=>`<div class="gh"><h2>${esc(c.n)}</h2><small>${l.length}</small></div>${l.map(d=>`<button class="doc" data-doc="${esc(d.id)}">${thumb(d.files[0])}<span><b>${esc(d.desc||c.n)}</b><small>${dmy(d.date)}, ${esc(nm('ppl',d.who))}${d.ex?', esempio':''}</small></span><b>${d.amt==null?c.free?'':'<small class="miss">Manca l’importo</small>':eur(d.amt)}</b></button>`).join('')}`).join('')||`<h2>Qui non c’è ancora nulla</h2><p>Tocca Aggiungi e fotografa il primo scontrino.</p>`}</main>`},
+new(){const d=draft,y=new Date().getFullYear(),ys=[...new Set([y,y-1,y-2,d.year])].sort((a,b)=>b-a);
+ return head(d.edit?'Modifica':'Nuovo documento','<p></p>',`<button class="b2" id="cancel" style="color:var(--ink)">Annulla</button>`)+`<main class="w f"><form id="form" novalidate>
+ <fieldset style="margin-top:8px"><legend>Foto o file</legend><div class="pick"><label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>${inApp?'Foto dalla galleria':'Scatta foto'}<input type="file" id="shot" accept="image/*" capture="environment"></label><label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6zM14 2v5h5M9 13h7M9 17h7"/></svg>Scegli file<input type="file" id="pick" accept="image/*,application/pdf" multiple></label><button type="button" class="b2 frm" id="mail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>Prendi da una mail</button></div><details class="s" style="margin-top:10px" ${inApp?'open':''}><summary style="min-height:32px;cursor:pointer">${inApp?'Fotocamera: serve Chrome':'Si apre la galleria e non la fotocamera?'}</summary><p>Nell’app Claude la pagina non può aprire la fotocamera. Copia il link e aprilo in Chrome sul telefono: lì “Scatta foto” apre la fotocamera. Oppure scatta prima con la fotocamera del telefono e scegli la foto qui.</p><p><button type="button" class="b2" id="copy" style="color:var(--ink)">Copia link</button></p><p><span style="user-select:all;-webkit-user-select:all;overflow-wrap:anywhere">${LINK}</span></p><p>In Chrome l’archivio parte vuoto: i dati restano nel browser in cui li inserisci.</p></details><div class="files" id="files"></div></fieldset>
+ <fieldset><legend>Tipo di spesa</legend><div class="chips">${chips('cat',S.cats,d.cat)}</div><p class="s" id="catst" role="status"></p></fieldset>
+ <fieldset><legend>Familiare</legend><div class="chips">${chips('person',S.ppl,d.who)}</div><div id="whost" role="status" style="margin-top:8px"></div></fieldset>
+ <div class="two"><label><span class="lb">Data</span><input type="date" id="date" value="${esc(d.date)}"></label><label><span class="lb">Importo pagato €</span><input type="text" id="amt" inputmode="decimal" placeholder="Es. 23,40" autocomplete="off" value="${esc(d.amtS)}"></label></div><div id="amst" aria-live="polite"></div>
+ <fieldset><legend>Anno della spesa</legend><div class="chips">${chips('yr',ys.map(v=>({id:v,n:v})),d.year)}</div><p class="s">Segue la data. Per una CU scegli l’anno dei redditi.</p></fieldset>
+ <fieldset><label><span class="lb">Descrizione</span><input type="text" id="desc" maxlength="60" placeholder="Es. Farmacia, dentista" autocomplete="off" value="${esc(d.desc)}"></label></fieldset>
+ <details class="s" id="seen" style="margin-top:20px" hidden><summary style="min-height:32px;cursor:pointer">Testo letto dal documento</summary><p>Serve a capire gli errori di lettura. Può contenere dati personali.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px"></pre></details><div class="path" id="path"></div><div id="warn" role="status"></div><button class="go wide" id="save">${d.edit?'Salva modifiche':'Archivia'}</button><p class="er" id="er" role="alert"></p></form></main>`},
+doc(){const d=docs.find(x=>x.id===cur);if(!d){view='home';return V.home()}
+ return head(esc(d.desc||nm('cats',d.cat)),'<p></p>',`<button class="b2" data-go="home" style="color:var(--ink)">Chiudi</button>`)+`<main class="w f">${d.files.map(f=>isPic(f)?`<img class="big" alt="Foto del documento" src="${url(f)}">`:`<div class="files"><div>${thumb(f)}<span>${esc(f.name)}<br><small><a href="${url(f)}" target="_blank" rel="noopener" style="color:var(--link)">Apri il PDF</a></small></span></div></div>`).join('')||'<p class="s">Documento di esempio, senza file.</p>'}
+ <dl>${[['Tipo di spesa',nm('cats',d.cat)],['Familiare',nm('ppl',d.who)],['Data',dmy(d.date)],['Importo',d.amt==null?'Non indicato':eur(d.amt)],['Anno della spesa',d.year]].map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl><div class="path">${path(d)}<p class="s" id="gst">${gst(d)}</p></div><div class="pick"><button class="b2" id="edit">Modifica</button><button class="b2" id="del">Elimina</button></div></main>`},
+set(){const sec=(k,t,p)=>`<h2>${t}</h2>${S[k].map(x=>`<div class="row"><input type="text" id="n-${esc(x.id)}" data-ren="${k}" data-id="${esc(x.id)}" value="${esc(x.n)}" maxlength="40" aria-label="Nome"><button class="b2" data-rm="${k}" data-id="${esc(x.id)}" aria-label="Togli ${esc(x.n)}">Togli</button></div>${k==='ppl'?`<div style="margin-bottom:18px"><input type="text" id="cf-${esc(x.id)}" data-cfp="${esc(x.id)}" value="${esc(x.cf||'')}" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Codice fiscale (facoltativo)" aria-label="Codice fiscale di ${esc(x.n)}"><p class="er" id="ce-${esc(x.id)}" role="alert" hidden></p></div>`:''}${k==='cats'?`<label class="att" style="margin-bottom:12px"><input type="checkbox" id="fr-${esc(x.id)}" data-free="${esc(x.id)}" ${x.free?'checked':''}><span class="s">Importo facoltativo</span></label>`:''}`).join('')}<form class="row" data-add="${k}"><input type="text" id="add-${k}" maxlength="40" placeholder="${p}" aria-label="${p}"><button class="go">Aggiungi</button></form>`;
+ return head('Elenchi','<p>Tocca un nome o un codice per cambiarlo.</p><p></p>')+`<main class="w f">${sec('ppl','Familiari','Nuovo familiare')}<p class="s">Con il codice fiscale l’app riconosce di chi è lo scontrino. Resta solo in questo browser: non va su Drive.</p>${sec('cats','Tipi di spesa','Nuovo tipo di spesa')}<p class="s">Ogni tipo di spesa diventa una cartella dentro l’anno.</p><h2>Google Drive</h2><div id="gd"></div><h2>Dove restano i dati</h2><p>${persist?'In questo browser restano elenchi, importi e una copia dei file.':'Questo browser non conserva i dati: chiudendo la pagina si perdono.'} Foto, PDF e mail vengono letti solo sul dispositivo. Su Drive vanno solo i file archiviati, nella cartella scelta da te.</p></main>`}};
+V.mail=()=>head('Allegati da mail','<p></p>','<button class="b2" id="mback" style="color:var(--ink)">Indietro</button>')+`<main class="w f"><h2 style="margin-top:8px">Dal cellulare</h2><p>Nella tua app di posta apri l’allegato e salvalo sul telefono. Poi torna indietro e tocca Scegli file.</p><h2>Dal computer</h2><p>Salva la mail intera come file .eml e aprila qui: scegli gli allegati, data e mittente si compilano da soli. In Gmail: menu con tre puntini, Scarica messaggio.</p><div class="pick" style="margin-top:16px"><label class="b2 frm" style="background:var(--yellow);color:#131a3a">Apri mail salvata<input type="file" id="eml"></label></div><div id="mlist" aria-live="polite"></div></main>`;
+
+/* Lettura di una mail .eml dentro il browser: nessun invio, nessun connettore */
+let M=null;
+const okAtt=a=>/^image\/(jpe?g|png|webp|heic|heif)$|^application\/pdf$/i.test(a.type)||/\.(pdf|jpe?g|png|heic|webp)$/i.test(a.name);
+const bytes=b=>Uint8Array.from(b,c=>c.charCodeAt(0)&255);
+const text=(b,cs)=>{try{return new TextDecoder(cs||'utf-8').decode(bytes(b))}catch{return new TextDecoder().decode(bytes(b))}};
+const qp=b=>b.replace(/=[ \t]*\r?\n/g,'').replace(/=([0-9a-f]{2})/gi,(_,h)=>String.fromCharCode(parseInt(h,16)));
+const b64=b=>{try{return atob(b.replace(/[^A-Za-z0-9+/]/g,''))}catch{return''}};
+const words=v=>text(v||'').replace(/(=\?[^?]+\?[bq]\?[^?]*\?=)\s+(?==\?)/gi,'$1').replace(/=\?([^?*]+)(?:\*[^?]*)?\?([bq])\?([^?]*)\?=/gi,(_,cs,k,t)=>text(/b/i.test(k)?b64(t):qp(t.replace(/_/g,' ')),cs));
+const split=raw=>{const m=raw.match(/\r?\n\r?\n/),h={};const top=m?raw.slice(0,m.index):raw;for(const l of top.replace(/\r?\n[ \t]+/g,' ').split(/\r?\n/)){const k=l.indexOf(':');if(k>0)h[l.slice(0,k).trim().toLowerCase()]??=l.slice(k+1).trim()}return[h,m?raw.slice(m.index+m[0].length):'']};
+const param=(v,k)=>{v=v||'';const one=(n)=>{const m=v.match(new RegExp(';\\s*'+n+'\\s*=\\s*(?:"((?:[^"\\\\]|\\\\.)*)"|([^;\\s]*))','i'));return m?(m[1]!=null?m[1].replace(/\\(.)/g,'$1'):m[2]):null};
+ const plain=one(k);if(plain!=null)return words(plain);
+ let ext=one(k+'\\*');if(ext==null){let o='',enc=false;for(let i=0;i<50;i++){let p=one(k+'\\*'+i+'\\*');if(p!=null)enc=true;else p=one(k+'\\*'+i);if(p==null)break;o+=p}if(!o)return null;if(!enc)return words(o);ext=o}
+ const m=ext.match(/^([^']*)'[^']*'([\s\S]*)$/);return text((m?m[2]:ext).replace(/%([0-9a-f]{2})/gi,(_,h)=>String.fromCharCode(parseInt(h,16))),m?.[1])};
+const parts=(raw,out=[],deep=0)=>{const[h,body]=split(raw),ct=h['content-type']||'text/plain',type=ct.split(';')[0].trim().toLowerCase(),cd=h['content-disposition']||'',enc=(h['content-transfer-encoding']||'').trim().toLowerCase();
+ if(deep>12)return out;
+ const bd=type.startsWith('multipart/')&&param(ct,'boundary');
+ if(bd){const e=bd.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),a=('\n'+body).split(new RegExp('\\r?\\n--'+e+'(?=--|[ \\t]*\\r?\\n)'));for(const p of a.slice(1)){if(p.startsWith('--'))break;parts(p.replace(/^[ \t]*\r?\n/,''),out,deep+1)}return out}
+ if(type==='message/rfc822')return parts(enc==='base64'?b64(body):body,out,deep+1);
+ const name=param(cd,'filename')||param(ct,'name')||'';
+ if(name||/^attachment/i.test(cd)||type==='application/pdf'){const a={name:name||(type==='application/pdf'?'allegato.pdf':'allegato'),type,inline:/^inline/i.test(cd)||!!h['content-id']};
+  const d=enc==='base64'?b64(body):enc==='quoted-printable'?qp(body):body,x=a.name.match(/\.(\w+)$/)?.[1]?.toLowerCase();
+  if(!/^image\/|^application\/pdf$/.test(type))a.type={pdf:'application/pdf',png:'image/png',webp:'image/webp',heic:'image/heic',jpg:'image/jpeg',jpeg:'image/jpeg'}[x]||type;
+  a.blob=new Blob([bytes(d)],{type:a.type});out.push(a)}
+ return out};
+const local=s=>{const d=new Date(s);return!s||isNaN(d)?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const readMail=async f=>{
+ if(/\.msg$/i.test(f.name))return{err:'I file .msg di Outlook non si leggono. Salva la mail come .eml, oppure salva solo l’allegato.'};
+ if(f.size>4e7)return{err:'Mail troppo grande. Salva solo l’allegato e usa Scegli file.'};
+ const u=new Uint8Array(await f.arrayBuffer());let raw='';for(let i=0;i<u.length;i+=32768)raw+=String.fromCharCode(...u.subarray(i,i+32768));
+ const[h]=split(raw);if(!h.from&&!h['content-type'])return{err:'Questo file non è una mail .eml. Per foto e PDF torna indietro e usa Scegli file.'};
+ const fr=words(h.from),who=fr.includes('<')&&fr.split('<')[0].replace(/"/g,'').trim()||fr.replace(/[<>]/g,'').trim();
+ const all=parts(raw).filter(a=>a.blob.size),atts=all.filter(okAtt);
+ return{subject:words(h.subject)||'Senza oggetto',from:who||'Mittente sconosciuto',date:local((h.date||'').replace(/\([^)]*\)/g,'')),atts,other:all.length-atts.length}};
+const mlist=()=>{const L=$('#mlist');if(!L||!M)return;const n=M.atts?.filter(a=>!a.inline).length;
+ L.innerHTML=M.err?`<p class="er" role="alert">${esc(M.err)}</p>`:`<h2>${esc(M.subject)}</h2><small>${esc(M.from)}${M.date?', '+dmy(M.date):''}</small>${M.atts.map((a,i)=>`<label class="att"><input type="checkbox" id="at-${i}" data-at="${i}" ${M.atts.length===1||n===1&&!a.inline?'checked':''}><span>${esc(a.name)}</span></label>`).join('')}${M.other?`<p class="s">${M.other>1?M.other+' allegati ignorati: non sono':'1 allegato ignorato: non è'} foto o PDF.</p>`:''}${M.atts.length?'<p class="er" id="mer" role="alert"></p><button class="go wide" id="take">Usa questi allegati</button>':'<p>Questa mail non contiene foto o PDF.</p>'}`};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='mail'){M=null;go('mail')}
+ else if(b.id==='mback')go('new');
+ else if(b.id==='take'){const sel=[...document.querySelectorAll('[data-at]:checked')].map(x=>M.atts[x.dataset.at]);if(!sel.length)return $('#mer').textContent='Scegli almeno un allegato.';
+  const d=draft;if(!d.desc)d.desc=M.from.slice(0,60);
+  if(!d.dt&&!d.edit&&M.date){d.date=M.date;if(!d.yt)d.year=+M.date.slice(0,4)}
+  saveDraft();go('new');toast('Controlla la data presa dalla mail');addFiles(sel.map(a=>({name:a.name,blob:a.blob})))}});
+const openEml=async f=>{try{M=await readMail(f)}catch{M={err:'Non riesco a leggere questa mail. Salva l’allegato e usa Scegli file.'}}if(view==='mail'){mlist();$('#mlist').scrollIntoView({block:'nearest'})}};
+const render=(top)=>{$('#app').innerHTML=V[view]();gdUI();for(const[i,v]of[['home','home'],['set','set']])$('#n-'+i).toggleAttribute('aria-current',view===v);$('nav').hidden=view==='new'||view==='mail';if(view==='new'){fill();read();filesUI();upd()}if(top)scrollTo(0,0)};
+const go=v=>{$('#toast').hidden=true;view=v;render(1)};
+const kb=n=>n<1e6?Math.max(1,Math.round(n/1e3))+' KB':(n/1e6).toFixed(1).replace('.',',')+' MB';
+/* Le foto passano dal ritaglio, una alla volta; i PDF entrano come sono */
+let adding=false;
+const addFiles=async list=>{const d=draft;if(adding||!d)return;adding=true;const put=f=>{d.files.push({id:uid(),...f});if(draft===d&&view==='new'){read();filesUI();upd();saveDraft()}};
+ try{for(const f of list){if(!/^image\//.test(f.blob.type)&&!/\.(jpe?g|png|heic|webp)$/i.test(f.name)){put(f);continue}
+  try{const o=await ritaglia(f.blob);if(o)put({name:f.name.replace(/\.\w+$/,'')+'.pdf',blob:o.pdf,img:o.img,bw:o.bw,grey:o.grey,was:f.blob.size})}catch(e){console.warn('Ritaglio:',e);put(f);toast('Foto aggiunta senza ritaglio: formato non leggibile qui')}}}finally{adding=false}};
+/* Nell'app Claude per Android la fotocamera non è disponibile alle pagine */
+const inApp=/Android.*; wv\)/.test(navigator.userAgent),LINK=location.href;
+const filesUI=()=>{$('#files').innerHTML=draft.files.map(f=>`<div>${thumb(f)}<span>${esc(f.name)}${f.was?`<br><small>${kb(f.blob.size)}, la foto era ${kb(f.was)}</small>`:''}</span><button type="button" class="b2" data-rf="${esc(f.id)}">Togli</button></div>`).join('')+(draft.ex&&!draft.files.length?'<small>Esempio senza file.</small>':'')};
+/* Dati obbligatori: finché ne manca uno non si archivia */
+const free=id=>!!S.cats.find(c=>c.id===id)?.free;
+const missing=()=>{const d=draft,a=amount(d.amtS),m=[];if(!d.files.length&&!d.ex)m.push(['foto o file','#pick']);if(!d.cat)m.push(['tipo di spesa','[name=cat]']);if(!d.who)m.push(['familiare','[name=person]']);if(!d.date)m.push(['data','#date']);
+ if(Number.isNaN(a))m.push(['importo valido, per esempio 23,40','#amt']);else if(!a&&!free(d.cat))m.push(['importo pagato','#amt']);return m};
+const upd=()=>{$('#path').innerHTML=path(draft);const m=missing(),w=$('#warn');w.hidden=!m.length;w.textContent=m.length?(m.length>1?'Mancano: ':'Manca: ')+m.map(x=>x[0]).join(', ')+'.':'';$('#save').setAttribute('aria-disabled',!!m.length);amUI();whoUI();const tx=draft.files.map(f=>f.txt).filter(Boolean).join('\n\n');$('#seen').hidden=!tx;$('#seen pre').textContent=tx;const cs=$('#catst'),ct=draft.catAuto?draft.descAuto||draft.files.some(f=>f.farm)||/farmacia/i.test(draft.desc)?'Riconosciuta una farmacia: controlla il tipo di spesa.':'Riconosciuta una spesa sanitaria: controlla il tipo di spesa.':'';if(cs.textContent!==ct)cs.textContent=ct};
+/* Importo letto dal documento (lettura.js) */
+const reading=new Set,show=v=>v.toFixed(2).replace('.',',');
+const cands=()=>{const b=new Map;for(const f of draft.files)for(const c of f.am||[])b.set(c.v,Math.max(b.get(c.v)||0,c.s));return[...b].map(([v,s])=>({v,s})).sort((a,b)=>b.s-a.s||b.v-a.v)};
+const amUI=()=>{const el=$('#amst');if(!el)return;const d=draft,c=cands(),cur=amount(d.amtS),alt=c.filter(x=>x.v!==cur).slice(0,3),busy=d.files.some(f=>reading.has(f.id));let t='';
+ if(free(d.cat))t='Per questo tipo di documento l’importo è facoltativo.';
+ else if(busy)t='Leggo l’importo dal documento…';
+ else if(d.auto)t='Importo letto dal documento: controllalo.';
+ else if(d.files.length&&!d.amtS)t=c.length?'Non sono sicuro dell’importo: scegli o scrivilo.':d.files.some(f=>f.am===0)?'Non riesco a leggere il documento: scrivi l’importo.':d.files.some(f=>f.am)?'Importo non trovato nel documento: scrivilo.':'';
+ const h=(t?`<p class="s">${t}</p>`:'')+(!free(d.cat)&&!busy&&(d.auto||!d.amtS)&&alt.length?`<div class="chips">${alt.map(x=>`<button type="button" class="b2" data-am="${x.v}">${eur(x.v)}</button>`).join('')}</div>`:'');if(el.innerHTML!==h)el.innerHTML=h};
+/* Dal documento: farmacia = Spese mediche e "Scontrino farmacia"; codice fiscale = familiare. Quello che sceglie la persona non cambia */
+const guess=()=>{const d=draft;if(!d||d.edit)return;const farm=d.files.some(f=>f.farm)||/farmacia/i.test((d.descAuto?'':d.desc)+' '+d.files.map(f=>f.name).join(' '));
+ if(!d.cat||d.catAuto){const c=(farm||d.files.some(f=>f.med))&&(S.cats.find(c=>c.id==='c0')||S.cats.find(c=>/medic|sanitar/i.test(c.n)));d.cat=c?c.id:'';d.catAuto=c?1:0;document.querySelectorAll('[name=cat]').forEach(r=>r.checked=r.value===d.cat)}
+ if(!d.desc||d.descAuto){const v=d.files.some(f=>f.farm)&&!d.descOff?'Scontrino farmacia':'';d.descAuto=v?1:0;if(d.desc!==v){d.desc=v;const i=$('#desc');if(i)i.value=v}}
+ if((!d.who||d.whoAuto)&&self.cfDiChi){const w=cfDiChi(d.files.flatMap(f=>f.cf||[]),S.ppl);d.who=w||'';d.whoAuto=w?1:0;document.querySelectorAll('[name=person]').forEach(r=>r.checked=r.value===d.who)}};
+/* Messaggio sotto i familiari, con l'associazione di un codice nuovo */
+const whoUI=()=>{const el=$('#whost'),d=draft;if(!el)return;let h='';if(!d.edit&&self.cfDiChi){const cf=d.files.flatMap(f=>f.cf||[]),w=cfDiChi(cf,S.ppl),ok=[...new Set(cf.filter(x=>x.ok).map(x=>x.c))],p=S.ppl.find(p=>p.id===d.who);
+  if(d.whoAuto)h='<p class="s">Familiare ricavato dal codice fiscale: controlla.</p>';
+  else if(w===null)h='<p class="s">Ci sono i codici fiscali di più familiari: scegli tu.</p>';
+  else if(w&&w!==d.who&&p)h=`<p class="s">Attenzione: il codice fiscale è di ${esc(nm('ppl',w))}.</p>`;
+  else if(!w&&ok.length===1)h=`<p class="s">Codice fiscale letto: ${esc(ok[0])}. ${p?.cf?'Non è quello di '+esc(p.n)+'.':p?'':'Scegli il familiare per associarlo.'}</p>${p&&!p.cf?`<button type="button" class="b2" id="bind" data-cf="${esc(ok[0])}">Associa a ${esc(p.n)}</button>`:''}`}
+ if(el._h!==h){el._h=h;el.innerHTML=h}};
+const fill=()=>{guess();const d=draft;if(!d||d.at)return;const c=cands()[0],v=c&&c.s>=45&&!free(d.cat)?show(c.v):'';if(v||d.auto){d.amtS=v;d.auto=v?1:0;const i=$('#amt');if(i&&view==='new')i.value=v}};
+/* RV cambia quando migliora la lettura: un inserimento lasciato a metà viene riletto */
+const RV=2;
+const read=()=>{const d=draft;if(!d||d.edit&&d.amtS||d.at&&d.cat&&!d.catAuto&&d.who&&!d.whoAuto)return;for(const f of d.files){if(f.rv===RV||reading.has(f.id))continue;reading.add(f.id);
+ (self.leggiDocumento?f.bw?leggiDocumento(f.bw).then(c=>c.am[0]?.s>=75&&c.farm&&c.cf.some(x=>x.ok)?c:leggiDocumento(f.grey).then(g=>({am:g.am[0]?.s>(c.am[0]?.s||0)?g.am:c.am,farm:c.farm||g.farm,med:c.med||g.med,txt:c.txt+'\n\n--- seconda lettura ---\n'+g.txt,cf:[...c.cf,...g.cf]}))):leggiDocumento(f.blob):Promise.reject(Error('lettura non caricata'))).then(c=>{f.am=c.am.slice(0,8);f.farm=c.farm;f.med=c.med;f.txt=c.txt.slice(0,12000);f.cf=c.cf},e=>{console.warn('Lettura importo:',e);f.am=0}).then(()=>{f.rv=RV;reading.delete(f.id);if(draft!==d)return;if(d.files.includes(f)){fill();saveDraft()}if(view==='new')upd()})}};
+const toast=(m,undo)=>{clearTimeout(tt);const t=$('#toast');t.innerHTML=`<span>${esc(m)}</span>${undo?'<button id="undo">Annulla</button>':''}`;t.hidden=false;if(undo)$('#undo').onclick=()=>{t.hidden=true;undo()};tt=setTimeout(()=>t.hidden=true,undo?8000:3500)};
+const setSave=()=>kv('set',S);
+const fail=(m,el)=>{$('#er').textContent=m;$(el)?.focus({preventScroll:true});$(el)?.closest('fieldset,.two')?.scrollIntoView({block:'center'})};
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+ if(D.go)go(D.go);
+ else if('new'in D){draft??={files:[],cat:'',who:S.ppl.length===1?S.ppl[0].id:'',date:now(),year:new Date().getFullYear(),amtS:'',desc:''};go('new')}
+ else if(D.doc){cur=D.doc;go('doc')}
+ else if(b.id==='noex'){const old=docs;docs=docs.filter(d=>!d.ex);kv('noex',1);render();toast('Esempi tolti',()=>{docs=[...docs,...old.filter(d=>d.ex)];kv('noex',null);render()})}
+ else if(b.id==='cancel'){const o=draft;draft=null;saveDraft();go(o.edit?'doc':'home');if(o.files.length&&!o.edit||o.desc||o.amtS)toast('Inserimento annullato',()=>{draft=o;saveDraft();go('new')})}
+ else if(D.rf){draft.files=draft.files.filter(f=>f.id!==D.rf);fill();filesUI();upd();saveDraft()}
+ else if(b.id==='bind'){const p=S.ppl.find(p=>p.id===draft.who);if(!p||S.ppl.some(x=>x.cf===D.cf))return;p.cf=D.cf;setSave();upd();toast(`Codice fiscale associato a ${p.n}`,()=>{delete p.cf;setSave();if(view==='new')upd()})}
+ else if(b.id==='copy'){(navigator.clipboard?.writeText(LINK)??Promise.reject()).then(()=>toast('Link copiato: incollalo in Chrome'),()=>toast('Copia non riuscita: tieni premuto sul link qui sotto'))}
+ else if(D.am){draft.amtS=show(+D.am);draft.at=1;draft.auto=0;$('#amt').value=draft.amtS;upd();saveDraft()}
+ else if(b.id==='edit'){const d=docs.find(x=>x.id===cur);draft={...d,files:[...d.files],edit:1,yt:1,amtS:d.amt==null?'':d.amt.toFixed(2).replace('.',',')};go('new')}
+ else if(b.id==='del'){const d=docs.find(x=>x.id===cur),i=docs.indexOf(d);docs.splice(i,1);d.ex?kv('gone',[...gone=[...gone,d.id]]):delDoc(d.id);go('home');G.drop(d.files,8500);toast(d.files.some(f=>f.g)?'Eliminato: su Drive va nel cestino':'Documento eliminato',async()=>{await G.undrop(d.files);docs.splice(i,0,d);if(d.ex)kv('gone',gone=gone.filter(x=>x!==d.id));else putDoc(d);year=d.year;render();G.sync()})}
+ else if(D.rm){const k=D.rm,i=S[k].findIndex(x=>x.id===D.id),x=S[k][i],f=k==='cats'?'cat':'who',n=docs.filter(d=>d[f]===x.id).length;
+  if(n)return toast(`“${x.n}” è usato in ${n} document${n>1?'i':'o'}: spostal${n>1?'i':'o'} prima`);
+  if(S[k].length<2)return toast('Serve almeno una voce');
+  S[k].splice(i,1);if(who===x.id)who='';if(draft?.[f]===x.id)draft[f]='';setSave();render();toast(`“${x.n}” tolto`,()=>{S[k].splice(i,0,x);setSave();render()})}
+});
+let gone=[];
+/* Google Drive (drive.js) */
+const G=Drive({docs:()=>docs,draft:()=>draft,names,catName:id=>clean(nm('cats',id))||'Altro',saveDoc:putDoc,kv,changed:()=>gdUI()});
+const gst=d=>!d.files.length||!G.st.on?'':G.todo().some(x=>x.d.id===d.id)?'Non ancora salvato su Drive.':'Salvato su Drive.';
+const gdUI=()=>{const s=G.st,el=$('#gd'),x=$('#gst');if(x){const d=docs.find(d=>d.id===cur);if(d)x.textContent=gst(d)}if(!el)return;
+ const n=G.todo().length+s.trash.length,set=view==='set',bt=(id,t,go)=>`<button type="button" class="${go?'go':'b2'}" data-gd="${id}">${t}</button>`,file=n===1?'1 modifica da salvare':n+' modifiche da salvare';let p='',b='';
+ if(!s.on){p=set?'Collegamento non ancora configurato: mancano i codici Google nel file config.js.':''}
+ else if(!s.ready)p=s.err?'':'Carico l’accesso a Google…';
+ else if(s.ask){p=`Su Drive hai già la cartella <b>${esc(s.ask.name)}</b>${s.ask.k.includes('/')?' dentro '+esc(s.dirs[s.ask.k.split('/')[0]]?.n||''):''}? Se c’è, sceglila: così non si crea un doppione.`;b=bt('pick','Scegli la mia cartella',1)+bt('make','Non c’è, creala')}
+ else if(!G.logged()){p=s.root?(n?`Drive: ${file}.`:set?'Tutto salvato su Drive.':''):'Collega il tuo Google Drive per salvare i documenti. L’app vede solo i file che crea e le cartelle che scegli.';b=p?bt('login','Accedi con Google',1):''}
+ else if(!s.root){p='Scegli su Drive la cartella <b>Denuncia dei Redditi</b>.';b=bt('root','Scegli la cartella',1)}
+ else if(s.busy)p=`Salvo su Drive… ${n?file+'.':''}`;
+ else if(n){p=`Drive: ${file}.`;b=bt('sync','Salva ora',1)}
+ else p=set?'Tutto salvato su Drive.':'';
+ if(set&&s.root){p+=`<br><small>Cartella: ${esc(s.root.n)}. Account: ${esc(s.mail)}</small>`;if(G.logged()&&!s.busy&&!s.ask)b+=bt('root','Cambia cartella')+bt('logout','Esci')}
+ const h=p||s.err?`<div class="gd">${p?`<p>${p}</p>`:''}${s.err?`<p class="er">${esc(s.err)}</p>`:''}${b?`<div class="chips">${b}</div>`:''}</div>`:'';if(el._h!==h){el._h=h;el.innerHTML=h}};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-gd]')?.dataset.gd;if(a)({login:G.login,logout:G.logout,root:G.chooseRoot,sync:G.sync,pick:()=>G.answer('pick'),make:()=>G.answer('make')})[a]()});
+document.addEventListener('input',e=>{const t=e.target;if(view!=='new'||t.type==='file')return;
+ if(t.name==='cat'){draft.cat=t.value;draft.catAuto=0;fill()}else if(t.name==='person'){draft.who=t.value;draft.whoAuto=0}else if(t.name==='yr'){draft.year=+t.value;draft.yt=1}
+ else if(t.id==='date'){draft.date=t.value;draft.dt=1;const y=+t.value.slice(0,4);if(!draft.yt&&y>2000&&y<=new Date().getFullYear()){draft.year=y;const r=$('#yr-'+y);if(r)r.checked=true;else{render();$('#date').focus()}}}
+ else if(t.id==='amt'){draft.amtS=t.value;draft.at=t.value.trim()?1:0;draft.auto=0}else if(t.id==='desc'){draft.desc=t.value;draft.descAuto=0;draft.descOff=1;fill()}$('#er').textContent='';upd();saveDraft()});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='eml'){const f=t.files[0];t.value='';if(f)openEml(f)}
+ else if(t.type==='file'){const all=[...t.files],ok=all.filter(f=>/^image\/|^application\/pdf$/.test(f.type)||/\.(pdf|jpe?g|png|heic|webp)$/i.test(f.name));t.value='';addFiles(ok.map(f=>({name:f.name,blob:f})));$('#er').textContent=ok.length<all.length?'Si possono aggiungere solo foto e PDF.':'';saveDraft()}
+ else if(t.id==='year'){year=+t.value;render()}
+ else if(t.name==='who'){const x=$('.filters').scrollLeft;who=t.value;render();$('.filters').scrollLeft=x;$('#who-'+who)?.focus({preventScroll:true})}
+ else if(t.dataset.cfp){const x=S.ppl.find(p=>p.id===t.dataset.cfp),v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,''),e=$('#ce-'+x.id),o=v&&S.ppl.find(p=>p!==x&&p.cf===v),er=!v?'':!self.cfValido?.(v)?'Codice fiscale non valido: ricontrolla i 16 caratteri. Non è stato salvato.':o?'È già il codice di '+o.n+'.':'';t.value=v;e.textContent=er;e.hidden=!er;if(er)return;if(v===(x.cf||''))return;if(v)x.cf=v;else delete x.cf;setSave();toast(v?`Codice fiscale salvato per ${x.n}`:`Codice fiscale tolto a ${x.n}`)}
+ else if(t.dataset.free){S.cats.find(c=>c.id===t.dataset.free).free=t.checked;setSave()}
+ else if(t.dataset.ren){const k=t.dataset.ren,x=S[k].find(x=>x.id===t.dataset.id),v=t.value.trim();if(!v||dup(k,v,x.id)){t.value=x.n;return toast(v?'Nome già presente':'Il nome non può essere vuoto')}x.n=v;setSave();toast('Nome aggiornato')}});
+const dup=(k,v,id)=>S[k].some(x=>x.id!==id&&clean(x.n).toLowerCase()===clean(v).toLowerCase());
+document.addEventListener('submit',async e=>{e.preventDefault();const k=e.target.dataset.add;
+ if(k){const i=$('#add-'+k),v=i.value.trim();if(!v)return i.focus();if(dup(k,v))return toast('Nome già presente');S[k].push({id:uid(),n:v});setSave();render();$('#add-'+k).focus({preventScroll:true});return}
+ const d=draft;if(e.target.id!=='form'||!d)return;const a=amount(d.amtS);
+ const m=missing();if(m.length)return fail('Completa: '+m[0][0]+'.',m[0][1]);
+ const o={id:d.id||uid(),cat:d.cat,who:d.who,date:d.date,year:d.year,desc:d.desc.trim(),amt:a,files:d.files.map(({id,name,blob,img,g})=>({id,name,blob,...(img&&{img}),...(g&&{g})}))};
+ if(d.ex&&!d.files.length)o.ex=1;
+ const i=docs.findIndex(x=>x.id===o.id),off=i<0?[]:docs[i].files.filter(f=>!o.files.some(x=>x.id===f.id));i<0?docs.push(o):docs[i]=o;draft=null;year=o.year;who='';cur=o.id;go(d.edit?'doc':'home');
+ toast(d.edit?'Modifiche salvate':`Archiviato in ${o.year+1} / ${nm('cats',o.cat)}`);
+ if(G.st.root&&!G.logged())G.login();
+ saveDraft();if(!o.ex){const r=await putDoc(o);if(d.ex)kv('gone',gone=[...gone,o.id]);if(!r)toast('Documento visibile solo finché la pagina resta aperta');G.drop(off);G.sync()}});
+
+S.cats[1].free=true;
+const start=async h=>{db=await open();persist=!!db;navigator.storage?.persist?.();G.init(db&&await tx('kv','readonly',s=>s.get('gd')));
+ if(db){const g=k=>tx('kv','readonly',s=>s.get(k));const s=await g('set');if(s?.cats){S=s;const c=S.cats.find(c=>c.id==='c1');if(c&&c.free===undefined)c.free=true}const ne=await g('noex');gone=await g('gone');if(!Array.isArray(gone))gone=[];
+  const mine=await tx('docs','readonly',s=>s.getAll());docs=[...(ne===1?[]:docs.filter(d=>!gone.includes(d.id))),...(Array.isArray(mine)?mine:[])];
+  const dr=await g('draft');if(dr?.files){draft=dr;view='new';cur=dr.id||null}}
+ if(!draft&&h?.draft){draft={...h.draft,files:[]};view='new'}
+ render()};
+window.claude?.hot?.snapshot?.(()=>({draft:draft&&{...draft,files:[]}}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}</script></body></html>
