@@ -12,7 +12,8 @@ const load=async()=>{if(!st.on||st.ready)return;try{await Promise.all([script('h
   cli=google.accounts.oauth2.initTokenClient({client_id:C.clientId,scope:SCOPE,callback:r=>wait?.(r),error_callback:e=>wait?.({error:e.type})});st.ready=true;st.err=''}catch(e){st.err=e.message+': controlla la connessione e ricarica la pagina.'}changed()};
 
 /* Va chiamato da un tocco, altrimenti il browser blocca la finestra */
-const login=()=>{if(!st.ready||wait)return;st.err='';
+let after=null;
+const login=then=>{if(!st.ready||wait)return;after=typeof then==='function'?then:null;st.err='';
  wait=async r=>{wait=null;
   if(r.error){st.err=r.error==='popup_failed_to_open'?'Il browser ha bloccato la finestra di Google: tocca di nuovo Accedi.':r.error==='popup_closed'||r.error==='access_denied'?'Accesso non completato.':'Accesso non riuscito: '+r.error;return changed()}
   if(!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE)){st.err='Manca il permesso su Drive: accedi di nuovo e consenti l’accesso.';return changed()}
@@ -20,13 +21,13 @@ const login=()=>{if(!st.ready||wait)return;st.err='';
   try{const m=(await call(API+'about?fields=user(emailAddress)')).user.emailAddress;
    if(st.mail&&st.root&&m!==st.mail){tok='';st.err='Hai scelto '+m+', ma l’archivio è collegato a '+st.mail+'.';return changed()}
    st.mail=m;await save()}catch(e){tok='';st.err=e.message}
-  changed();sync()};
+  changed();const f=after;after=null;if(f&&logged())f();sync()};
  cli.requestAccessToken({prompt:'',...(st.mail?{login_hint:st.mail}:{})})};
 /* Non revoca il permesso: revocandolo l'app perderebbe l'accesso alle cartelle già scelte */
 const logout=()=>{tok='';changed()};
 
-const call=async(u,o={})=>{let r;try{r=await fetch(u,{...o,headers:{Authorization:'Bearer '+tok,...o.headers}})}catch{throw new Stop('Connessione assente: riprovo quando tocchi Salva ora.')}
- if(r.ok)return r.status===204?{}:r.json();
+const call=async(u,o={},blob)=>{let r;try{r=await fetch(u,{...o,headers:{Authorization:'Bearer '+tok,...o.headers}})}catch{throw new Stop('Connessione assente: riprovo quando tocchi Salva ora.')}
+ if(r.ok)return blob?r.blob():r.status===204?{}:r.json();
  const j=await r.json().catch(()=>({})),why=j.error?.errors?.[0]?.reason||'';
  if(r.status===401){tok='';throw new Stop('Accesso scaduto: tocca Accedi.')}
  if(why==='storageQuotaExceeded')throw new Stop('Lo spazio su Google Drive è finito.');
@@ -38,6 +39,13 @@ const newId=async()=>(await call(API+'files/generateIds?count=1&space=drive')).i
 const pick=(title,parent)=>new Promise(ok=>{const P=google.picker,v=new P.DocsView(P.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes(FT);if(parent)v.setParent(parent);
  new P.PickerBuilder().addView(v).setTitle(title).setLocale('it').setOAuthToken(tok).setDeveloperKey(C.apiKey).setAppId(C.clientId.split('-')[0]).setCallback(d=>{if(d.action===P.Action.PICKED)ok({id:d.docs[0].id,n:d.docs[0].name});else if(d.action===P.Action.CANCEL)ok(null)}).build().setVisible(true)});
 const chooseRoot=async()=>{if(!logged())return login();const f=await pick('Scegli la cartella Denuncia dei Redditi');if(!f||f.id===st.root?.id)return;st.root=f;st.dirs={};st.ask=null;st.err='';seen.clear();await save();changed();sync()};
+
+/* Prende da Drive i file scelti nella finestra di Google: l'app può leggere solo quelli */
+const importFiles=async(have,add)=>{if(!st.ready)return;if(!logged())return login(()=>importFiles(have,add));
+ const P=google.picker,v=new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setMimeTypes('application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,'+FT);
+ const L=await new Promise(ok=>new P.PickerBuilder().addView(v).enableFeature(P.Feature.MULTISELECT_ENABLED).setTitle('Scegli scontrini e fatture').setLocale('it').setOAuthToken(tok).setDeveloperKey(C.apiKey).setAppId(C.clientId.split('-')[0]).setCallback(d=>{if(d.action===P.Action.PICKED)ok(d.docs);else if(d.action===P.Action.CANCEL)ok([])}).build().setVisible(true));
+ const out=[],dup=[];let err='';for(const f of L){if(f.mimeType===FT)continue;if(have(f.id)){dup.push(f.name);continue}try{const b=await call(API+'files/'+f.id+'?alt=media',{},1);out.push({name:f.name,src:f.id,blob:new Blob([b],{type:f.mimeType||b.type})})}catch(e){err='Non riesco a leggere '+f.name+'. '+e.message;break}}
+ if(L.length)add(out,dup,err);changed()};
 
 /* Trova la cartella dell'anno o del tipo. Le cartelle esistenti che l'app non può vedere si scelgono a mano: niente doppioni */
 const dir=async(k,name,parent,fresh)=>{let d=st.dirs[k];
@@ -97,4 +105,4 @@ const drop=async(fs,later)=>{const ids=fs.map(f=>f.g?.id).filter(Boolean);if(!id
 const undrop=async fs=>{for(const f of fs)if(f.g){if(st.trash.includes(f.g.id))st.trash=st.trash.filter(x=>x!==f.g.id);else delete f.g}await save();changed()};
 const init=async g=>{if(g)Object.assign(st,{root:g.root||null,mail:g.mail||'',dirs:g.dirs||{},trash:g.trash||[]});load()};
 addEventListener('online',()=>st.ready?sync():load());
-return{st,init,logged,login,logout,chooseRoot,answer,sync,drop,undrop,todo,mkOpen,mkClose,mkWhere,mkRoot,mkDo}};
+return{st,init,importFiles,logged,login,logout,chooseRoot,answer,sync,drop,undrop,todo,mkOpen,mkClose,mkWhere,mkRoot,mkDo}};
