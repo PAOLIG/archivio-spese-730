@@ -5,7 +5,7 @@ I nomi dei menu di Google possono cambiare leggermente.
 
 1. **Progetto.** Apri https://console.cloud.google.com con l'account Google che contiene la cartella "Denuncia dei Redditi" e crea un nuovo progetto, per esempio "Archivio 730".
 2. **API.** In "API e servizi" > "Libreria" attiva **Google Drive API** e **Google Picker API**.
-3. **Schermata di consenso** (Google Auth Platform). Tipo di utenti: Esterno. Aggiungi il solo permesso `https://www.googleapis.com/auth/drive.file`. In "Pubblico" pubblica l'app ("In produzione"): in "Test" l'autorizzazione scade dopo 7 giorni.
+3. **Schermata di consenso** (Google Auth Platform). Tipo di utenti: Esterno. Aggiungi il solo permesso `https://www.googleapis.com/auth/drive.file`. In "Pubblico" pubblica l'app ("In produzione"): in "Test" l'autorizzazione scade dopo 7 giorni. Se "Pubblica app" è disattivato, compila in "Branding" home page, `privacy.html`, `termini.html` e il dominio autorizzato.
 4. **ID client.** In "Credenziali" crea un "ID client OAuth" di tipo **Applicazione web**. In "Origini JavaScript autorizzate" scrivi INDIRIZZO. Non servono URI di reindirizzamento.
 5. **Chiave API.** In "Credenziali" crea una "Chiave API" e limitala:
    - siti web: `INDIRIZZO/*` e `https://docs.google.com/*`
