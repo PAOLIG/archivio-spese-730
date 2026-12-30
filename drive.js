@@ -94,10 +94,10 @@ const one=async({d,f,i})=>{const y=String(d.year+1),s=want(d,i),name=names(d)[i]
 
 /* Elenchi, importi e collegamenti ai file: un file di dati per dispositivo, nella cartella dell'archivio */
 const UPM='?uploadType=multipart&fields=id,modifiedTime',DATI='application/json';
-const pull=async()=>{const q="appProperties has { key='app730' and value='dati' } and trashed=false";let L=[],pg='';
+let purge=[];const pull=async()=>{purge=[];const q="appProperties has { key='app730' and value='dati' } and trashed=false";let L=[],pg='';
  do{const r=await call(API+'files?pageSize=100&fields=nextPageToken,files(id,modifiedTime)&q='+encodeURIComponent(q)+(pg?'&pageToken='+pg:''));L=L.concat(r.files);pg=r.nextPageToken}while(pg);
  for(const f of L)if(data.S.ver[f.id]!==f.modifiedTime){let o;try{o=await call(API+'files/'+f.id+'?alt=media')}catch(e){if(e instanceof Stop||e.code!==404&&!(e instanceof SyntaxError))throw e;continue}
-  data.merge(o);data.S.ver[f.id]=f.modifiedTime;await data.save()}
+  data.merge(o);if(o?.v===1){purge.push(f.id);if(f.id===data.S.fid)data.S.fid='';data.S.dirty=true}else data.S.ver[f.id]=f.modifiedTime;await data.save()}
  if(data.S.fid&&!L.some(f=>f.id===data.S.fid)){const g=await call(API+'files/'+data.S.fid+'?fields=trashed').catch(e=>{if(e.code===404)return null;throw e});if(!g||g.trashed){data.S.fid='';data.S.dirty=true}}
  st.pulled=true};
 const push=async()=>{data.commit();if(!data.S.dirty)return;data.S.dirty=false;
@@ -114,6 +114,8 @@ const sync=async()=>{if(!st.on||!logged())return;if(st.busy){again=true;return}
    while((L=todo().filter(x=>!bad.has(x.f.id))).length&&n++<500){const x=L[0];try{await one(x)}catch(e){if(e instanceof Stop)throw e;bad.add(x.f.id);st.err='Non salvato: '+names(x.d)[x.i]+'. '+e.message}changed()}
    for(const id of[...st.trash]){await json(API+'files/'+id,'PATCH',{trashed:true}).catch(e=>{if(e.code!==404)throw e});st.trash=st.trash.filter(x=>x!==id);await save()}
    await push();
+   /* I file del vecchio formato avevano i codici fiscali in chiaro: ora che i dati sono nel file nuovo si eliminano, versioni precedenti comprese */
+   while(purge.length&&data.S.fid&&!data.S.dirty){const id=purge[0];await call(API+'files/'+id,{method:'DELETE'}).catch(e=>{if(e.code!==404)throw e});purge.shift();delete data.S.ver[id];await data.save()}
   }while(again)}
  catch(e){if(e.message)st.err=e.message}
  st.busy=false;changed()};

@@ -17,6 +17,7 @@ Apri l'app in Chrome, tocca **Accedi con Google**, poi scegli la cartella "Denun
 
 ## Altri dispositivi
 Apri lo stesso indirizzo e accedi con lo stesso account Google: elenchi e documenti compaiono da soli. I dati condivisi stanno nella cartella dell'archivio, nei file "Archivio spese 730 - dati": non eliminarli.
+I codici fiscali vanno su Drive solo cifrati, con una password che scegli in Elenchi. Va inserita una volta per dispositivo e non si può recuperare: se la dimentichi, ne imposti una nuova.
 Per installare l'app: Elenchi > Installa l'app.
 
 ## Cosa può fare l'app
