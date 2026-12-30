@@ -1,8 +1,8 @@
 /* Salvataggio su Google Drive dal browser. Permesso unico: drive.file (solo file creati dall'app e cartelle scelte da te).
    Il token resta in memoria: chiudendo la pagina si perde. */
-self.Drive=({docs,draft,names,catName,saveDoc,kv,changed,data})=>{
+self.Drive=({docs,draft,names,catName,saveDoc,kv,changed,data,sheet})=>{
 const C=self.GOOGLE||{},SCOPE='https://www.googleapis.com/auth/drive.file',API='https://www.googleapis.com/drive/v3/',UP='https://www.googleapis.com/upload/drive/v3/files',FT='application/vnd.google-apps.folder';
-const st={on:!!(C.clientId&&C.apiKey),ready:false,busy:false,err:'',ask:null,mk:null,pulled:false,root:null,mail:'',dirs:{},trash:[]};
+const st={on:!!(C.clientId&&C.apiKey),ready:false,busy:false,err:'',ask:null,mk:null,work:'',pulled:false,root:null,mail:'',dirs:{},trash:[]};
 let tok='',until=0,cli=null,again=false,seen=new Set,wait=null;
 const pack=()=>({root:st.root,mail:st.mail,dirs:st.dirs,trash:st.trash}),save=async()=>{const r=await kv('gd',pack());data.touch();return r};
 const logged=()=>!!tok&&Date.now()<until;
@@ -108,11 +108,28 @@ const push=async()=>{data.commit();if(!data.S.dirty)return;data.S.dirty=false;
 /* Cartelle arrivate da un altro dispositivo */
 const share=(root,dirs)=>{if(root?.id!==st.root?.id)seen.clear();st.root=root;for(const k in st.dirs)if(dirs[k]?.id!==st.dirs[k].id)seen.delete(k);st.dirs=dirs;if(st.ask&&dirs[st.ask.k])st.ask=null;if(root&&st.mk?.use==='root')st.mk=null};
 
+/* Foglio di stampa degli scontrini di farmacia: un PDF per anno, aggiornato quando cambiano gli scontrini */
+const summary=async()=>{for(const y of sheet.years()){const L=sheet.files(y),rec=sheet.get(y),big=sheet.big(y),sig=[big?'g':'p',...L.map(x=>x.f.id).sort()].join();if(rec?.sig===sig||!L.length&&!rec)continue;
+ try{st.work='Aggiorno il foglio di stampa…';changed();
+  if(!L.length){if(rec.id)await json(API+'files/'+rec.id,'PATCH',{trashed:true}).catch(e=>{if(e.code!==404)throw e});await sheet.set(y,null);continue}
+  for(const x of L)if(!x.f.blob){const b=await call(API+'files/'+x.f.g.id+'?alt=media',{},1).catch(e=>{if(e.code===404)return null;throw e});if(b)await sheet.cache(x.d.id,x.f.id,new Blob([b],{type:x.f.type||'application/pdf'}))}
+  const files=sheet.files(y).filter(x=>L.some(l=>l.f.id===x.f.id)).map(x=>x.f),r=await Stampa.build({files,old:rec&&rec.sig[0]===sig[0]?rec:null,big,title:'Scontrini farmacia '+y,today:sheet.today()});
+  if(!r.bytes)throw Error('nessuno scontrino leggibile');
+  const cat=L[0].d.cat,yy=String(y+1),Y=await dir(yy,yy,st.root.id),K=await dir(yy+'/'+cat,catName(cat),Y.id,Y.own);let id=rec?.id;
+  if(id){const g=await call(API+'files/'+id+'?fields=trashed').catch(e=>{if(e.code===404)return null;throw e});if(!g||g.trashed)id=''}
+  if(!id){const q=`appProperties has { key='foglio730' and value='${y}' } and trashed=false`;id=(await call(API+'files?fields=files(id)&q='+encodeURIComponent(q))).files[0]?.id}
+  const body=new Blob([r.bytes],{type:'application/pdf'});
+  if(id)await call(UP+'/'+id+'?uploadType=media&fields=id',{method:'PATCH',headers:{'Content-Type':'application/pdf'},body});
+  else{const b='foglio'+Math.random().toString(36).slice(2);id=(await call(UP+'?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:`Scontrini farmacia ${y} - stampa A4.pdf`,mimeType:'application/pdf',parents:[K.id],appProperties:{foglio730:String(y)}})}\r\n--${b}\r\nContent-Type: application/pdf\r\n\r\n`,body,`\r\n--${b}--`])})).id}
+  await sheet.set(y,{id,sig,it:r.it,pg:r.pg,bad:r.bad})}
+ catch(e){if(e instanceof Stop)throw e;st.err='Foglio di stampa '+y+' non aggiornato: '+e.message}finally{st.work=''}}};
+
 const sync=async()=>{if(!st.on||!logged())return;if(st.busy){again=true;return}
  st.busy=true;st.err='';st.ask=null;changed();
  try{await pull();changed();if(st.root)do{again=false;let L,n=0;const bad=new Set;
    while((L=todo().filter(x=>!bad.has(x.f.id))).length&&n++<500){const x=L[0];try{await one(x)}catch(e){if(e instanceof Stop)throw e;bad.add(x.f.id);st.err='Non salvato: '+names(x.d)[x.i]+'. '+e.message}changed()}
    for(const id of[...st.trash]){await json(API+'files/'+id,'PATCH',{trashed:true}).catch(e=>{if(e.code!==404)throw e});st.trash=st.trash.filter(x=>x!==id);await save()}
+   await summary();
    await push();
    /* I file del vecchio formato avevano i codici fiscali in chiaro: ora che i dati sono nel file nuovo si eliminano, versioni precedenti comprese */
    while(purge.length&&data.S.fid&&!data.S.dirty){const id=purge[0];await call(API+'files/'+id,{method:'DELETE'}).catch(e=>{if(e.code!==404)throw e});purge.shift();delete data.S.ver[id];await data.save()}
