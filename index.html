@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
 <title>Archivio spese 730</title>
-<meta name="robots" content="noindex"><meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icona-192.png"><link rel="apple-touch-icon" href="icona-apple.png"><meta name="theme-color" content="#2340b8"><meta name="robots" content="noindex"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
 <style>
@@ -69,6 +69,7 @@ dl{margin:16px 0}dl div{display:flex;justify-content:space-between;gap:16px;padd
 <script src="lettura.js"></script>
 <script src="ritaglio.js"></script>
 <script src="config.js"></script>
+<script src="sync.js"></script>
 <script src="drive.js"></script>
 <script>{
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -87,19 +88,19 @@ let view='home',cur=null,year=null,who='',draft=null,db=null,tt,persist=true;
 /* Memoria del browser: solo su questo dispositivo */
 const open=()=>new Promise(r=>{try{const q=indexedDB.open('spese730',1);q.onupgradeneeded=()=>{q.result.createObjectStore('docs',{keyPath:'id'});q.result.createObjectStore('kv')};q.onsuccess=()=>r(q.result);q.onerror=q.onblocked=()=>r(null)}catch{r(null)}});
 const tx=(st,m,f)=>new Promise(r=>{if(!db)return r(null);try{const t=db.transaction(st,m),q=f(t.objectStore(st));t.oncomplete=()=>r(q?.result??true);t.onerror=t.onabort=()=>r(null)}catch{r(null)}});
-const kv=(k,v)=>tx('kv','readwrite',s=>v==null?s.delete(k):s.put(v,k));
-const putDoc=d=>tx('docs','readwrite',s=>s.put(d)),delDoc=id=>tx('docs','readwrite',s=>s.delete(id));
+const kv=(k,v)=>k==='set'||k==='gd'?kv0(k,v).then(r=>(Y.touch(),r)):kv0(k,v),kv0=(k,v)=>tx('kv','readwrite',s=>v==null?s.delete(k):s.put(v,k));
+const putDoc=d=>tx('docs','readwrite',s=>s.put(d)).then(r=>(Y.touch(),r)),delDoc=id=>tx('docs','readwrite',s=>s.delete(id)).then(r=>(Y.touch(),r));
 const saveDraft=()=>kv('draft',draft);
 
 const urls=new Map,url=f=>{if(!urls.has(f.id))urls.set(f.id,URL.createObjectURL(f.img?new Blob([f.img.head,f.blob.slice(...f.img.at),f.img.tail],{type:'image/png'}):f.blob));return urls.get(f.id)};
 const nm=(l,id)=>S[l].find(x=>x.id===id)?.n||'';
-const isPic=f=>!!f.img||/^image\//.test(f.blob.type);
+const isPic=f=>!!f.img||/^image\//.test(f.blob?.type||f.type||'');
 const ext=f=>(f.name.match(/\.([a-z0-9]{2,5})$/i)?.[1]||(isPic(f)?'jpg':'pdf')).toLowerCase();
 const clean=s=>s.replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim();
 const base=d=>clean([d.date,nm('ppl',d.who),d.desc||nm('cats',d.cat)].filter(Boolean).join(' '));
-const names=d=>{const b=base(d),others=docs.filter(x=>x.id!==d.id&&x.year===d.year&&x.cat===d.cat&&base(x)===b&&docs.indexOf(x)<(docs.findIndex(y=>y.id===d.id)+1||1e9)).length;const p=b+(others?` (${others+1})`:'');
+const names=d=>{const b=base(d),others=docs.filter(x=>x.id!==d.id&&x.year===d.year&&x.cat===d.cat&&base(x)===b&&(!d.id||x.id<d.id)).length;const p=b+(others?` (${others+1})`:'');
  return(d.files.length?d.files:[{name:'x.pdf',blob:{type:''}}]).map((f,i,a)=>p+(a.length>1?` pag ${i+1}`:'')+'.'+ext(f))};
-const thumb=f=>`<span class="th">${!f?'Doc':isPic(f)?`<img alt="" src="${url(f)}">`:esc(ext(f).toUpperCase())}</span>`;
+const thumb=f=>`<span class="th">${!f?'Doc':isPic(f)&&f.blob?`<img alt="" src="${url(f)}">`:esc(ext(f).toUpperCase())}</span>`;
 const path=d=>`<b>Destinazione su Drive</b><ol><li>${esc(G.st.root?.n||ROOT.join(' / '))}</li><li>${d.year+1} / ${esc(clean(nm('cats',d.cat))||'tipo di spesa da scegliere')}</li>${names(d).map(n=>`<li><b>${esc(n)}</b></li>`).join('')}</ol>`;
 const head=(t,s,r='')=>`<header><div class="w"><div class="top"><h1>${t}</h1>${r}</div>${s}</div></header>`;
 const chips=(name,list,v)=>list.map(x=>`<label class="chip"><input type="radio" id="${name}-${esc(x.id)}" name="${name}" value="${esc(x.id)}" ${String(x.id)===String(v)?'checked':''}><span>${esc(x.n)}</span></label>`).join('');
@@ -123,10 +124,10 @@ new(){const d=draft,y=new Date().getFullYear(),ys=[...new Set([y,y-1,y-2,d.year]
  <fieldset><label><span class="lb">Descrizione</span><input type="text" id="desc" maxlength="60" placeholder="Es. Farmacia, dentista" autocomplete="off" value="${esc(d.desc)}"></label></fieldset>
  <details class="s" id="seen" style="margin-top:20px" hidden><summary style="min-height:32px;cursor:pointer">Testo letto dal documento</summary><p>Serve a capire gli errori di lettura. Può contenere dati personali.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px"></pre></details><div class="path" id="path"></div><div id="warn" role="status"></div><button class="go wide" id="save">${d.edit?'Salva modifiche':'Archivia'}</button><p class="er" id="er" role="alert"></p></form></main>`},
 doc(){const d=docs.find(x=>x.id===cur);if(!d){view='home';return V.home()}
- return head(esc(d.desc||nm('cats',d.cat)),'<p></p>',`<button class="b2" data-go="home" style="color:var(--ink)">Chiudi</button>`)+`<main class="w f">${d.files.map(f=>isPic(f)?`<img class="big" alt="Foto del documento" src="${url(f)}">`:`<div class="files"><div>${thumb(f)}<span>${esc(f.name)}<br><small><a href="${url(f)}" target="_blank" rel="noopener" style="color:var(--link)">Apri il PDF</a></small></span></div></div>`).join('')||'<p class="s">Documento di esempio, senza file.</p>'}
+ return head(esc(d.desc||nm('cats',d.cat)),'<p></p>',`<button class="b2" data-go="home" style="color:var(--ink)">Chiudi</button>`)+`<main class="w f">${d.files.map(f=>!f.blob?`<div class="files"><div>${thumb(f)}<span>${esc(f.name)}<br>${f.g?.s?`<a href="https://drive.google.com/file/d/${encodeURIComponent(f.g.id)}/view" target="_blank" rel="noopener" style="color:var(--link)">Apri da Drive</a>`:'<small>Il file è solo sul dispositivo da cui è stato inserito: apri lì l’app per salvarlo su Drive.</small>'}</span></div></div>`:isPic(f)?`<img class="big" alt="Foto del documento" src="${url(f)}">`:`<div class="files"><div>${thumb(f)}<span>${esc(f.name)}<br><small><a href="${url(f)}" target="_blank" rel="noopener" style="color:var(--link)">Apri il PDF</a></small></span></div></div>`).join('')||'<p class="s">Documento di esempio, senza file.</p>'}
  <dl>${[['Tipo di spesa',nm('cats',d.cat)],['Familiare',nm('ppl',d.who)],['Data',dmy(d.date)],['Importo',d.amt==null?'Non indicato':eur(d.amt)],['Anno della spesa',d.year]].map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl><div class="path">${path(d)}<p class="s" id="gst">${gst(d)}</p></div><div class="pick"><button class="b2" id="edit">Modifica</button><button class="b2" id="del">Elimina</button></div></main>`},
 set(){const sec=(k,t,p)=>`<h2>${t}</h2>${S[k].map(x=>`<div class="row"><input type="text" id="n-${esc(x.id)}" data-ren="${k}" data-id="${esc(x.id)}" value="${esc(x.n)}" maxlength="40" aria-label="Nome"><button class="b2" data-rm="${k}" data-id="${esc(x.id)}" aria-label="Togli ${esc(x.n)}">Togli</button></div>${k==='ppl'?`<div style="margin-bottom:18px"><input type="text" id="cf-${esc(x.id)}" data-cfp="${esc(x.id)}" value="${esc(x.cf||'')}" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Codice fiscale (facoltativo)" aria-label="Codice fiscale di ${esc(x.n)}"><p class="er" id="ce-${esc(x.id)}" role="alert" hidden></p></div>`:''}${k==='cats'?`<label class="att" style="margin-bottom:12px"><input type="checkbox" id="fr-${esc(x.id)}" data-free="${esc(x.id)}" ${x.free?'checked':''}><span class="s">Importo facoltativo</span></label>`:''}`).join('')}<form class="row" data-add="${k}"><input type="text" id="add-${k}" maxlength="40" placeholder="${p}" aria-label="${p}"><button class="go">Aggiungi</button></form>`;
- return head('Elenchi','<p>Tocca un nome o un codice per cambiarlo.</p><p></p>')+`<main class="w f">${sec('ppl','Familiari','Nuovo familiare')}<p class="s">Con il codice fiscale l’app riconosce di chi è lo scontrino. Resta solo in questo browser: non va su Drive.</p>${sec('cats','Tipi di spesa','Nuovo tipo di spesa')}<p class="s">Ogni tipo di spesa diventa una cartella dentro l’anno.</p><h2>Google Drive</h2><div id="gd"></div><h2>Dove restano i dati</h2><p>${persist?'In questo browser restano elenchi, importi e una copia dei file.':'Questo browser non conserva i dati: chiudendo la pagina si perdono.'} Foto, PDF e mail vengono letti solo sul dispositivo. Su Drive vanno solo i file archiviati, nella cartella scelta da te.</p><p class="s"><a href="privacy.html" style="color:var(--link)">Privacy</a> e <a href="termini.html" style="color:var(--link)">termini</a></p></main>`}};
+ return head('Elenchi','<p>Tocca un nome o un codice per cambiarlo.</p><p></p>')+`<main class="w f">${sec('ppl','Familiari','Nuovo familiare')}<p class="s">Con il codice fiscale l’app riconosce di chi è lo scontrino. Con Google collegato, i codici vengono salvati anche nel tuo Drive, insieme agli elenchi.</p>${sec('cats','Tipi di spesa','Nuovo tipo di spesa')}<p class="s">Ogni tipo di spesa diventa una cartella dentro l’anno.</p><h2>Google Drive</h2><div id="gd"></div><h2>Dove restano i dati</h2><p>${persist?'In questo browser e nella cartella dell’archivio su Drive: elenchi, codici fiscali, importi e documenti. Ogni dispositivo collegato allo stesso account Google vede gli stessi dati. Su Drive non eliminare i file “Archivio spese 730 - dati”.':'Questo browser non conserva i dati: chiudendo la pagina si perdono.'} Foto, PDF e mail vengono letti solo sul dispositivo.</p>${appUI()}<p class="s"><a href="privacy.html" style="color:var(--link)">Privacy</a> e <a href="termini.html" style="color:var(--link)">termini</a></p></main>`}};
 V.mail=()=>head('Allegati da mail','<p></p>','<button class="b2" id="mback" style="color:var(--ink)">Indietro</button>')+`<main class="w f"><h2 style="margin-top:8px">Dal cellulare</h2><p>Nella tua app di posta apri l’allegato e salvalo sul telefono. Poi torna indietro e tocca Scegli file.</p><h2>Dal computer</h2><p>Salva la mail intera come file .eml e aprila qui: scegli gli allegati, data e mittente si compilano da soli. In Gmail: menu con tre puntini, Scarica messaggio.</p><div class="pick" style="margin-top:16px"><label class="b2 frm" style="background:var(--yellow);color:#131a3a">Apri mail salvata<input type="file" id="eml"></label></div><div id="mlist" aria-live="polite"></div></main>`;
 
 /* Lettura di una mail .eml dentro il browser: nessun invio, nessun connettore */
@@ -212,7 +213,7 @@ const whoUI=()=>{const el=$('#whost'),d=draft;if(!el)return;let h='';if(!d.edit&
 const fill=()=>{guess();const d=draft;if(!d||d.at)return;const c=cands()[0],v=c&&c.s>=45&&!free(d.cat)?show(c.v):'';if(v||d.auto){d.amtS=v;d.auto=v?1:0;const i=$('#amt');if(i&&view==='new')i.value=v}};
 /* RV cambia quando migliora la lettura: un inserimento lasciato a metà viene riletto */
 const RV=2;
-const read=()=>{const d=draft;if(!d||d.edit&&d.amtS||d.at&&d.cat&&!d.catAuto&&d.who&&!d.whoAuto)return;for(const f of d.files){if(f.rv===RV||reading.has(f.id))continue;reading.add(f.id);
+const read=()=>{const d=draft;if(!d||d.edit&&d.amtS||d.at&&d.cat&&!d.catAuto&&d.who&&!d.whoAuto)return;for(const f of d.files){if(!f.blob||f.rv===RV||reading.has(f.id))continue;reading.add(f.id);
  (self.leggiDocumento?f.bw?leggiDocumento(f.bw).then(c=>c.am[0]?.s>=75&&c.farm&&c.cf.some(x=>x.ok)?c:leggiDocumento(f.grey).then(g=>({am:g.am[0]?.s>(c.am[0]?.s||0)?g.am:c.am,farm:c.farm||g.farm,med:c.med||g.med,txt:c.txt+'\n\n--- seconda lettura ---\n'+g.txt,cf:[...c.cf,...g.cf]}))):leggiDocumento(f.blob):Promise.reject(Error('lettura non caricata'))).then(c=>{f.am=c.am.slice(0,8);f.farm=c.farm;f.med=c.med;f.txt=c.txt.slice(0,12000);f.cf=c.cf},e=>{console.warn('Lettura importo:',e);f.am=0}).then(()=>{f.rv=RV;reading.delete(f.id);if(draft!==d)return;if(d.files.includes(f)){fill();saveDraft()}if(view==='new')upd()})}};
 const toast=(m,undo)=>{clearTimeout(tt);const t=$('#toast');t.innerHTML=`<span>${esc(m)}</span>${undo?'<button id="undo">Annulla</button>':''}`;t.hidden=false;if(undo)$('#undo').onclick=()=>{t.hidden=true;undo()};tt=setTimeout(()=>t.hidden=true,undo?8000:3500)};
 const setSave=()=>kv('set',S);
@@ -237,6 +238,29 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 });
 let gone=[];
 document.addEventListener('input',e=>{if(e.target.id==='mkn'&&G.st.mk)G.st.mk.name=e.target.value});
+/* Dati condivisi (sync.js): cosa si condivide e come si applica ciò che arriva. Foto e bozze restano sul dispositivo */
+const item=x=>({n:x.n,...(x.cf&&{cf:x.cf}),free:!!x.free}),flatS=s=>{const F={};for(const x of s.cats)F['c/'+x.id]=item(x);for(const x of s.ppl)F['p/'+x.id]=item(x);return F};
+const flat=()=>{const F=flatS(S);for(const d of docs)if(!d.ex){F['d/'+d.id]={cat:d.cat,who:d.who,date:d.date,year:d.year,desc:d.desc,amt:d.amt??null,files:d.files.map(f=>({id:f.id,name:f.name,type:f.blob?.type||f.type||'',...(f.src&&{src:f.src})}))};for(const f of d.files)if(f.g)F['g/'+f.id]=f.g}
+ if(G.st.root)F.root={id:G.st.root.id,n:G.st.root.n};for(const k in G.st.dirs)F['f/'+k]=G.st.dirs[k];return F};
+const applyAll=R=>{const live=p=>Object.entries(R).filter(([k,r])=>k.startsWith(p)&&!r.x).map(([k,r])=>[k.slice(p.length),r.v]),blob=new Map(docs.flatMap(d=>d.files.map(f=>[f.id,f]))),D=live('d/'),old=docs;
+ docs=[...docs.filter(d=>d.ex),...D.map(([id,v])=>({id,...v,files:v.files.map(m=>{const o=blob.get(m.id),g=R['g/'+m.id];return{...m,...(o?.blob&&{blob:o.blob}),...(o?.img&&{img:o.img}),...(g&&!g.x&&{g:g.v})}})}))];
+ const list=(k,p,f)=>{const L=new Map(live(p));for(const[,v]of D)if(!L.has(v[f])&&R[p+v[f]])L.set(v[f],R[p+v[f]].v);if(!L.size)return;const ids=[...S[k].map(x=>x.id).filter(i=>L.has(i)),...[...L.keys()].filter(i=>!S[k].some(x=>x.id===i))];S[k]=ids.map(id=>({id,...L.get(id)}))};
+ list('cats','c/','cat');list('ppl','p/','who');G.share(R.root&&!R.root.x?R.root.v:null,Object.fromEntries(live('f/')));
+ if(who&&!S.ppl.some(p=>p.id===who))who='';if(draft){if(!S.cats.some(c=>c.id===draft.cat))draft.cat='';if(!S.ppl.some(p=>p.id===draft.who))draft.who='';for(const f of draft.files){const g=R['g/'+f.id];if(g&&!g.x)f.g=g.v}}
+ gdel=[...gdel,...old.filter(d=>!d.ex&&!docs.some(x=>x.id===d.id)).map(d=>d.id)];gall=1;
+ const a=document.activeElement;if(view!=='new'&&view!=='mail'&&!(a?.type==='text'&&a.closest('main')))render()};
+/* Dati e registro delle modifiche si scrivono insieme: o tutto o niente */
+let gdel=[],gall=0;
+const persistY=o=>new Promise(r=>{if(!db)return r(null);try{const t=db.transaction(['docs','kv'],'readwrite'),k=t.objectStore('kv');k.put(o,'sy');
+ if(gall){k.put(S,'set');k.put(G.pack(),'gd');const s=t.objectStore('docs');for(const d of docs)if(!d.ex)s.put(d);for(const id of gdel)s.delete(id);gall=0;gdel=[]}
+ t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(null)}catch{r(null)}});
+const Y=Sync({flat,apply:applyAll,persist:persistY,touched:()=>{gdUI();G.sync()}});
+/* App installabile */
+let inst=null;const alone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const appUI=()=>alone()?'':`<h2>Installa l’app</h2><p>${inst?'L’app si apre a schermo intero, anche senza rete.':'In Chrome apri il menu con tre puntini e tocca “Aggiungi a schermata Home” o “Installa app”. Su iPhone, in Safari: Condividi, “Aggiungi alla schermata Home”.'}</p>${inst?'<button class="go wide" id="inst">Installa</button>':''}`;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;if(view==='set')render()});addEventListener('appinstalled',()=>{inst=null;if(view==='set')render();toast('App installata')});
+document.addEventListener('click',e=>{if(e.target.id==='inst'&&inst){inst.prompt();inst=null}});
+navigator.serviceWorker?.register('sw.js').catch(e=>console.warn('Uso senza rete non attivo:',e));
 /* File scelti da Drive; i nomi creati dallo script di Gmail danno anche data e mittente */
 document.addEventListener('click',e=>{if(!e.target.closest('#gimp'))return;if(!G.st.ready)return toast(G.st.err||'Carico l’accesso a Google: riprova tra un attimo');
  const d=draft,er=()=>{if(view==='new'&&G.st.err)$('#er').textContent=G.st.err};
@@ -244,18 +268,20 @@ document.addEventListener('click',e=>{if(!e.target.closest('#gimp'))return;if(!G
   const m=L[0]?.name.match(/^(\d{4}-\d\d-\d\d) (.+?) - /);if(m&&!d.edit){if(!d.desc){d.desc=m[2].slice(0,60);d.descAuto=0}if(!d.dt){d.date=m[1];if(!d.yt)d.year=+m[1].slice(0,4)}saveDraft();render()}
   $('#er').textContent=err;if(dup.length)toast(dup.length>1?dup.length+' file già aggiunti in precedenza':'File già aggiunto in precedenza');else if(m)toast('Controlla la data presa dalla mail');if(L.length)addFiles(L)}).then(er)});
 /* Google Drive (drive.js) */
-const G=Drive({docs:()=>docs,draft:()=>draft,names,catName:id=>clean(nm('cats',id))||'Altro',saveDoc:putDoc,kv,changed:()=>{gdUI();if(G.st.made){toast(G.st.made);G.st.made=''}}});
-const gst=d=>!d.files.length||!G.st.on?'':G.todo().some(x=>x.d.id===d.id)?'Non ancora salvato su Drive.':'Salvato su Drive.';
+const G=Drive({docs:()=>docs,draft:()=>draft,names,catName:id=>clean(nm('cats',id))||'Altro',saveDoc:putDoc,kv,data:Y,changed:()=>{gdUI();if(G.st.made){toast(G.st.made);G.st.made=''}}});
+const gst=d=>!d.files.length||!G.st.on?'':d.files.some(f=>!f.blob&&!f.g?.s)?'Non ancora salvato su Drive.':G.todo().some(x=>x.d.id===d.id)?'Non ancora salvato su Drive.':'Salvato su Drive.';
 const gdUI=()=>{const s=G.st,el=$('#gd'),x=$('#gst');if(x){const d=docs.find(d=>d.id===cur);if(d)x.textContent=gst(d)}if(!el)return;
  const n=G.todo().length+s.trash.length,set=view==='set',bt=(id,t,go)=>`<button type="button" class="${go?'go':'b2'}" data-gd="${id}">${t}</button>`,file=n===1?'1 modifica da salvare':n+' modifiche da salvare';let p='',b='';
  if(!s.on){p=set?'Collegamento non ancora configurato: mancano i codici Google nel file config.js.':''}
  else if(!s.ready)p=s.err?'':'Carico l’accesso a Google…';
  else if(s.mk&&G.logged()){const m=s.mk;p=`<label><span class="lb">Nuova cartella su Drive</span><input type="text" id="mkn" maxlength="80" placeholder="Nome della cartella" autocomplete="off" value="${esc(m.name)}"></label></p><p>Posizione: <b>${esc(m.parent?.n||'Il mio Drive')}</b>${m.use==='root'?'<br><small>Diventa la cartella dell’archivio.</small>':m.use==='ask'?'<br><small>Qui andranno i documenti in attesa.</small>':''}`;b=m.busy?'':bt('mkDo','Crea',1)+bt('mkWhere','Scegli posizione')+(m.parent?bt('mkRoot','Il mio Drive'):'')+bt('mkClose','Annulla')}
  else if(s.ask){p=`Su Drive hai già la cartella <b>${esc(s.ask.name)}</b>${s.ask.k.includes('/')?' dentro '+esc(s.dirs[s.ask.k.split('/')[0]]?.n||''):''}? Se c’è, sceglila: così non si crea un doppione.`;b=bt('pick','Scegli la mia cartella',1)+bt('make','Non c’è, creala')+bt('mkOpen','Creala in un altro punto')}
- else if(!G.logged()){p=s.root?(n?`Drive: ${file}.`:set?'Tutto salvato su Drive.':''):'Collega il tuo Google Drive per salvare i documenti. L’app vede solo i file che crea e le cartelle che scegli.';b=p?bt('login','Accedi con Google',1):''}
+ else if(!G.logged()){p=s.root?(n?`Drive: ${file}.`:Y.S.dirty?'Hai modifiche da condividere con gli altri dispositivi.':'Accedi per vedere le novità dagli altri dispositivi.'):'Collega il tuo Google Drive per salvare i documenti e ritrovarli su ogni dispositivo. L’app vede solo i file che crea e le cartelle che scegli.';b=p?bt('login','Accedi con Google',1):''}
+ else if(!s.root&&!s.pulled){p=s.busy?'Cerco i tuoi dati su Drive…':'Non ho potuto leggere i dati su Drive.';b=s.busy?'':bt('sync','Riprova',1)}
  else if(!s.root){p='Scegli su Drive la cartella <b>Denuncia dei Redditi</b>.';b=bt('root','Scegli la cartella',1)+bt('mkOpen','Crea una nuova cartella')}
- else if(s.busy)p=`Salvo su Drive… ${n?file+'.':''}`;
+ else if(s.busy&&n)p=`Salvo su Drive… ${file}.`;
  else if(n){p=`Drive: ${file}.`;b=bt('sync','Salva ora',1)}
+ else if(s.err)b=bt('sync','Riprova',1);
  else p=set?'Tutto salvato su Drive.':'';
  if(set&&s.root&&!s.mk){p+=`<br><small>Cartella: ${esc(s.root.n)}. Account: ${esc(s.mail)}</small>`;if(G.logged()&&!s.busy&&!s.ask)b+=bt('mkOpen','Nuova cartella')+bt('root','Cambia cartella')+bt('logout','Esci')}
  const h=p||s.err?`<div class="gd">${p?`<p>${p}</p>`:''}${s.err?`<p class="er">${esc(s.err)}</p>`:''}${b?`<div class="chips">${b}</div>`:''}</div>`:'';if(el._h!==h){el._h=h;el.innerHTML=h}};
@@ -277,18 +303,19 @@ document.addEventListener('submit',async e=>{e.preventDefault();const k=e.target
  if(k){const i=$('#add-'+k),v=i.value.trim();if(!v)return i.focus();if(dup(k,v))return toast('Nome già presente');S[k].push({id:uid(),n:v});setSave();render();$('#add-'+k).focus({preventScroll:true});return}
  const d=draft;if(e.target.id!=='form'||!d)return;const a=amount(d.amtS);
  const m=missing();if(m.length)return fail('Completa: '+m[0][0]+'.',m[0][1]);
- const o={id:d.id||uid(),cat:d.cat,who:d.who,date:d.date,year:d.year,desc:d.desc.trim(),amt:a,files:d.files.map(({id,name,blob,img,g,src})=>({id,name,blob,...(img&&{img}),...(g&&{g}),...(src&&{src})}))};
+ const o={id:d.id||uid(),cat:d.cat,who:d.who,date:d.date,year:d.year,desc:d.desc.trim(),amt:a,files:d.files.map(({id,name,blob,type,img,g,src})=>({id,name,...(blob?{blob,type:blob.type}:{type}),...(img&&{img}),...(g&&{g}),...(src&&{src})}))};
  if(d.ex&&!d.files.length)o.ex=1;
  const i=docs.findIndex(x=>x.id===o.id),off=i<0?[]:docs[i].files.filter(f=>!o.files.some(x=>x.id===f.id));i<0?docs.push(o):docs[i]=o;draft=null;year=o.year;who='';cur=o.id;go(d.edit?'doc':'home');
  toast(d.edit?'Modifiche salvate':`Archiviato in ${o.year+1} / ${nm('cats',o.cat)}`);
  if(G.st.root&&!G.logged())G.login();
  saveDraft();if(!o.ex){const r=await putDoc(o);if(d.ex)kv('gone',gone=[...gone,o.id]);if(!r)toast('Documento visibile solo finché la pagina resta aperta');G.drop(off);G.sync()}});
 
-S.cats[1].free=true;
-const start=async h=>{db=await open();persist=!!db;navigator.storage?.persist?.();G.init(db&&await tx('kv','readonly',s=>s.get('gd')));
+S.cats[1].free=true;const defaults=flatS(S);
+const start=async h=>{db=await open();persist=!!db;navigator.storage?.persist?.();const g0=db&&await tx('kv','readonly',s=>s.get('gd')),y0=db&&await tx('kv','readonly',s=>s.get('sy'));
  if(db){const g=k=>tx('kv','readonly',s=>s.get(k));const s=await g('set');if(s?.cats){S=s;const c=S.cats.find(c=>c.id==='c1');if(c&&c.free===undefined)c.free=true}const ne=await g('noex');gone=await g('gone');if(!Array.isArray(gone))gone=[];
   const mine=await tx('docs','readonly',s=>s.getAll());docs=[...(ne===1?[]:docs.filter(d=>!gone.includes(d.id))),...(Array.isArray(mine)?mine:[])];
   const dr=await g('draft');if(dr?.files){draft=dr;view='new';cur=dr.id||null}}
+ G.init(g0);Y.init(y0,defaults);
  if(!draft&&h?.draft){draft={...h.draft,files:[]};view='new'}
  render()};
 window.claude?.hot?.snapshot?.(()=>({draft:draft&&{...draft,files:[]}}));

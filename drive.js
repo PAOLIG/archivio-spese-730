@@ -1,10 +1,10 @@
 /* Salvataggio su Google Drive dal browser. Permesso unico: drive.file (solo file creati dall'app e cartelle scelte da te).
    Il token resta in memoria: chiudendo la pagina si perde. */
-self.Drive=({docs,draft,names,catName,saveDoc,kv,changed})=>{
+self.Drive=({docs,draft,names,catName,saveDoc,kv,changed,data})=>{
 const C=self.GOOGLE||{},SCOPE='https://www.googleapis.com/auth/drive.file',API='https://www.googleapis.com/drive/v3/',UP='https://www.googleapis.com/upload/drive/v3/files',FT='application/vnd.google-apps.folder';
-const st={on:!!(C.clientId&&C.apiKey),ready:false,busy:false,err:'',ask:null,mk:null,root:null,mail:'',dirs:{},trash:[]};
+const st={on:!!(C.clientId&&C.apiKey),ready:false,busy:false,err:'',ask:null,mk:null,pulled:false,root:null,mail:'',dirs:{},trash:[]};
 let tok='',until=0,cli=null,again=false,seen=new Set,wait=null;
-const save=()=>kv('gd',{root:st.root,mail:st.mail,dirs:st.dirs,trash:st.trash});
+const pack=()=>({root:st.root,mail:st.mail,dirs:st.dirs,trash:st.trash}),save=async()=>{const r=await kv('gd',pack());data.touch();return r};
 const logged=()=>!!tok&&Date.now()<until;
 class Stop extends Error{}
 const script=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(Error('Google non raggiungibile'));document.head.append(s)});
@@ -78,7 +78,7 @@ const answer=async how=>{const a=st.ask;if(!a)return;if(!logged())return login()
 
 const setG=async(id,fid,g)=>{const d=docs().find(x=>x.id===id),f=d?.files.find(x=>x.id===fid),w=draft()?.files.find(x=>x.id===fid);if(w)w.g=g;if(f){f.g=g;await saveDoc(d)}return!!f};
 const want=(d,i)=>[d.year+1,d.cat,catName(d.cat),names(d)[i]].join('|');
-const todo=()=>docs().filter(d=>!d.ex).flatMap(d=>d.files.map((f,i)=>({d,f,i}))).filter(({d,f,i})=>f.g?.s!==want(d,i));
+const todo=()=>docs().filter(d=>!d.ex).flatMap(d=>d.files.map((f,i)=>({d,f,i}))).filter(({d,f,i})=>f.g?.s!==want(d,i)&&(f.blob||f.g?.s));
 const one=async({d,f,i})=>{const y=String(d.year+1),s=want(d,i),name=names(d)[i];
  const Y=await dir(y,y,st.root.id),K=await dir(y+'/'+d.cat,catName(d.cat),Y.id,Y.own);
  let g=f.g;if(!g){g={id:await newId()};if(!await setG(d.id,f.id,g))return}
@@ -92,11 +92,28 @@ const one=async({d,f,i})=>{const y=String(d.year+1),s=want(d,i),name=names(d)[i]
  await json(API+'files/'+g.id+'?fields=id'+(old.length||!now.parents?'&addParents='+K.id+(old.length?'&removeParents='+old.join(','):''):''),'PATCH',{name});
  await setG(d.id,f.id,{id:g.id,p:K.id,s})};
 
-const sync=async()=>{if(!st.on||!st.root||!logged())return;if(st.busy){again=true;return}
+/* Elenchi, importi e collegamenti ai file: un file di dati per dispositivo, nella cartella dell'archivio */
+const UPM='?uploadType=multipart&fields=id,modifiedTime',DATI='application/json';
+const pull=async()=>{const q="appProperties has { key='app730' and value='dati' } and trashed=false";let L=[],pg='';
+ do{const r=await call(API+'files?pageSize=100&fields=nextPageToken,files(id,modifiedTime)&q='+encodeURIComponent(q)+(pg?'&pageToken='+pg:''));L=L.concat(r.files);pg=r.nextPageToken}while(pg);
+ for(const f of L)if(data.S.ver[f.id]!==f.modifiedTime){let o;try{o=await call(API+'files/'+f.id+'?alt=media')}catch(e){if(e instanceof Stop||e.code!==404&&!(e instanceof SyntaxError))throw e;continue}
+  data.merge(o);data.S.ver[f.id]=f.modifiedTime;await data.save()}
+ if(data.S.fid&&!L.some(f=>f.id===data.S.fid)){const g=await call(API+'files/'+data.S.fid+'?fields=trashed').catch(e=>{if(e.code===404)return null;throw e});if(!g||g.trashed){data.S.fid='';data.S.dirty=true}}
+ st.pulled=true};
+const push=async()=>{data.commit();if(!data.S.dirty)return;data.S.dirty=false;
+ try{const body=data.file();let r;if(data.S.fid)r=await call(UP+'/'+data.S.fid+'?uploadType=media&fields=id,modifiedTime',{method:'PATCH',headers:{'Content-Type':DATI},body});
+  else{const b='dati'+Math.random().toString(36).slice(2);r=await call(UP+UPM,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:'Archivio spese 730 - dati '+data.S.dev+'.json',mimeType:DATI,parents:[st.root.id],appProperties:{app730:'dati'}})}\r\n--${b}\r\nContent-Type: ${DATI}\r\n\r\n${body}\r\n--${b}--`})}
+  data.S.fid=r.id;data.S.ver[r.id]=r.modifiedTime}
+ catch(e){data.S.dirty=true;if(e.code===404)data.S.fid='';throw e}finally{await data.save()}};
+/* Cartelle arrivate da un altro dispositivo */
+const share=(root,dirs)=>{if(root?.id!==st.root?.id)seen.clear();st.root=root;for(const k in st.dirs)if(dirs[k]?.id!==st.dirs[k].id)seen.delete(k);st.dirs=dirs;if(st.ask&&dirs[st.ask.k])st.ask=null;if(root&&st.mk?.use==='root')st.mk=null};
+
+const sync=async()=>{if(!st.on||!logged())return;if(st.busy){again=true;return}
  st.busy=true;st.err='';st.ask=null;changed();
- try{do{again=false;let L,n=0;const bad=new Set;
+ try{await pull();changed();if(st.root)do{again=false;let L,n=0;const bad=new Set;
    while((L=todo().filter(x=>!bad.has(x.f.id))).length&&n++<500){const x=L[0];try{await one(x)}catch(e){if(e instanceof Stop)throw e;bad.add(x.f.id);st.err='Non salvato: '+names(x.d)[x.i]+'. '+e.message}changed()}
    for(const id of[...st.trash]){await json(API+'files/'+id,'PATCH',{trashed:true}).catch(e=>{if(e.code!==404)throw e});st.trash=st.trash.filter(x=>x!==id);await save()}
+   await push();
   }while(again)}
  catch(e){if(e.message)st.err=e.message}
  st.busy=false;changed()};
@@ -105,4 +122,7 @@ const drop=async(fs,later)=>{const ids=fs.map(f=>f.g?.id).filter(Boolean);if(!id
 const undrop=async fs=>{for(const f of fs)if(f.g){if(st.trash.includes(f.g.id))st.trash=st.trash.filter(x=>x!==f.g.id);else delete f.g}await save();changed()};
 const init=async g=>{if(g)Object.assign(st,{root:g.root||null,mail:g.mail||'',dirs:g.dirs||{},trash:g.trash||[]});load()};
 addEventListener('online',()=>st.ready?sync():load());
-return{st,init,importFiles,logged,login,logout,chooseRoot,answer,sync,drop,undrop,todo,mkOpen,mkClose,mkWhere,mkRoot,mkDo}};
+/* Con la pagina aperta e l'accesso attivo, cerca novità ogni minuto e quando torni sull'app */
+const look=()=>{if(document.visibilityState==='visible'&&logged()&&!st.busy&&!st.ask&&!st.mk)sync()};
+setInterval(look,6e4);document.addEventListener('visibilitychange',look);
+return{st,init,pack,share,importFiles,logged,login,logout,chooseRoot,answer,sync,drop,undrop,todo,mkOpen,mkClose,mkWhere,mkRoot,mkDo}};

@@ -15,6 +15,10 @@ I nomi dei menu di Google possono cambiare leggermente.
 ## Primo accesso
 Apri l'app in Chrome, tocca **Accedi con Google**, poi scegli la cartella "Denuncia dei Redditi". Quando l'app chiede se la cartella dell'anno o del tipo di spesa esiste già, sceglila: l'app non vede le cartelle che non ha creato, quindi senza la tua scelta creerebbe un doppione.
 
+## Altri dispositivi
+Apri lo stesso indirizzo e accedi con lo stesso account Google: elenchi e documenti compaiono da soli. I dati condivisi stanno nella cartella dell'archivio, nei file "Archivio spese 730 - dati": non eliminarli.
+Per installare l'app: Elenchi > Installa l'app.
+
 ## Cosa può fare l'app
 - Crea, rinomina, sposta e mette nel cestino i file che ha creato lei.
 - Non vede gli altri file del tuo Drive e non legge Gmail.
