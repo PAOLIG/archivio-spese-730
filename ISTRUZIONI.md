@@ -15,6 +15,11 @@ I nomi dei menu di Google possono cambiare leggermente.
 ## Primo accesso
 Apri l'app in Chrome, tocca **Accedi con Google**, poi scegli la cartella "Denuncia dei Redditi". Quando l'app chiede se la cartella dell'anno o del tipo di spesa esiste già, sceglila: l'app non vede le cartelle che non ha creato, quindi senza la tua scelta creerebbe un doppione.
 
+## Prove prima dell'uso reale
+Prima ricarica l'app su tutti i dispositivi. Poi in Elenchi > Archivio di prova tocca **Passa alle prove** e scegli o crea una cartella diversa da quella reale. Una fascia gialla "PROVA" ricorda dove sei. Documenti, cartella e foglio di stampa restano separati; familiari, tipi di spesa e codici fiscali sono in comune.
+Se hai già inserito delle prove nell'archivio reale, tocca invece **Quello inserito finora è di prova**.
+Alla fine: **Passa all'archivio reale**. **Elimina le prove** mette nel cestino di Drive i soli file di prova.
+
 ## Altri dispositivi
 Apri lo stesso indirizzo e accedi con lo stesso account Google: elenchi e documenti compaiono da soli. I dati condivisi stanno nella cartella dell'archivio, nei file "Archivio spese 730 - dati": non eliminarli.
 I codici fiscali vanno su Drive solo cifrati, con una password che scegli in Elenchi. Va inserita una volta per dispositivo e non si può recuperare: se la dimentichi, ne imposti una nuova.

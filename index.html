@@ -61,6 +61,7 @@ dl{margin:16px 0}dl div{display:flex;justify-content:space-between;gap:16px;padd
 .row{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:8px}
 #toast{position:fixed;inset:auto 16px calc(92px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto;background:#131a3a;color:#fff;border:1px solid #5663a8;border-radius:10px;padding:8px 8px 8px 16px;display:flex;justify-content:space-between;align-items:center;min-height:52px;z-index:3}
 #toast button{background:#ffe27a;color:#131a3a;border:0;border-radius:8px;min-height:44px;padding:0 14px;font-weight:700}
+.prova{background:#ffe27a;color:#131a3a;font-weight:700;text-align:center;padding:8px 12px;font-size:15px}
 .gd{border:1.5px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0}.gd p:first-child{margin-top:0}.gd .chips{margin-top:10px}.gd .go{min-height:48px}
 </style></head><body>
 <div id="app"></div>
@@ -85,6 +86,8 @@ let S={cats:['Spese mediche','CU','Istruzione','Casa e mutuo','Assicurazioni','S
  ppl:['Dichiarante','Coniuge','Figlio 1'].map((n,i)=>({id:'p'+i,n}))};
 const ex=(id,cat,who,date,desc,amt)=>({id,cat,who,date,desc,amt,year:2026,files:[],ex:1});
 let docs=[];
+/* Archivio aperto: '' = reale, t = prova. Vale per tutti i dispositivi */
+const ar=()=>S.ar?'t':'',mine=()=>docs.filter(d=>(d.sp||'')===ar());
 let view='home',cur=null,year=null,who='',draft=null,db=null,tt,persist=true;
 
 /* Memoria del browser: solo su questo dispositivo */
@@ -100,18 +103,18 @@ const isPic=f=>!!f.img||/^image\//.test(f.blob?.type||f.type||'');
 const ext=f=>(f.name.match(/\.([a-z0-9]{2,5})$/i)?.[1]||(isPic(f)?'jpg':'pdf')).toLowerCase();
 const clean=s=>s.replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim();
 const base=d=>clean([d.date,nm('ppl',d.who),d.desc||nm('cats',d.cat)].filter(Boolean).join(' '));
-const names=d=>{const b=base(d),others=docs.filter(x=>x.id!==d.id&&x.year===d.year&&x.cat===d.cat&&base(x)===b&&(!d.id||x.id<d.id)).length;const p=b+(others?` (${others+1})`:'');
+const names=d=>{const b=base(d),others=docs.filter(x=>x.id!==d.id&&(x.sp||'')===(d.id?d.sp||'':d.sp??ar())&&x.year===d.year&&x.cat===d.cat&&base(x)===b&&(!d.id||x.id<d.id)).length;const p=b+(others?` (${others+1})`:'');
  return(d.files.length?d.files:[{name:'x.pdf',blob:{type:''}}]).map((f,i,a)=>p+(a.length>1?` pag ${i+1}`:'')+'.'+ext(f))};
 const thumb=f=>`<span class="th">${!f?'Doc':isPic(f)&&f.blob?`<img alt="" src="${url(f)}">`:esc(ext(f).toUpperCase())}</span>`;
 const path=d=>`<b>Destinazione su Drive</b><ol><li>${esc(G.st.root?.n||ROOT.join(' / '))}</li><li>${d.year+1} / ${esc(clean(nm('cats',d.cat))||'tipo di spesa da scegliere')}</li>${names(d).map(n=>`<li><b>${esc(n)}</b></li>`).join('')}</ol>`;
-const head=(t,s,r='')=>`<header><div class="w"><div class="top"><h1>${t}</h1>${r}</div>${s}</div></header>`;
+const head=(t,s,r='')=>`${ar()?'<div class="prova">PROVA: documenti separati dall’archivio reale</div>':''}<header><div class="w"><div class="top"><h1>${t}</h1>${r}</div>${s}</div></header>`;
 const chips=(name,list,v)=>list.map(x=>`<label class="chip"><input type="radio" id="${name}-${esc(x.id)}" name="${name}" value="${esc(x.id)}" ${String(x.id)===String(v)?'checked':''}><span>${esc(x.n)}</span></label>`).join('');
 
 const V={
 home(){
- const ys=[...new Set([new Date().getFullYear(),...docs.map(d=>d.year)])].sort((a,b)=>b-a);
- if(!ys.includes(year))year=docs.length?Math.max(...docs.map(d=>d.year)):ys[0];
- const all=docs.filter(d=>d.year===year),L=all.filter(d=>!who||d.who===who),by=S.cats.map(c=>[c,L.filter(d=>d.cat===c.id).sort((a,b)=>b.date.localeCompare(a.date))]).filter(x=>x[1].length);
+ const ys=[...new Set([new Date().getFullYear(),...mine().map(d=>d.year)])].sort((a,b)=>b-a);
+ if(!ys.includes(year))year=mine().length?Math.max(...mine().map(d=>d.year)):ys[0];
+ const all=mine().filter(d=>d.year===year),L=all.filter(d=>!who||d.who===who),by=S.cats.map(c=>[c,L.filter(d=>d.cat===c.id).sort((a,b)=>b.date.localeCompare(a.date))]).filter(x=>x[1].length);
  return head('Archivio 730','',`<select id="year" aria-label="Anno">${ys.map(y=>`<option value="${y}" ${y===year?'selected':''}>Spese ${y}</option>`).join('')}</select>`).replace('</div></header>',`<small>Cartella ${year+1}${who?', '+esc(nm('ppl',who)):''}</small><div class="wrap"><div class="slip">${by.map(([c,l])=>`<div><span>${esc(c.n)}</span><b>${sum(l)?eur(sum(l)):l.length+(l.length>1?' documenti':' documento')}</b></div>`).join('')||'<div>Nessun documento</div>'}<div class="tot"><b>Totale</b><b>${eur(sum(L))}</b></div></div></div></div></header>`)+
  `<main class="w"><div id="gd"></div><div id="fs"></div><div class="filters" role="radiogroup" aria-label="Familiare">${chips('who',[{id:'',n:'Tutti'},...S.ppl],who)}</div>
  ${docs.some(d=>d.ex)?`<p class="s">I documenti con “esempio” sono inventati. <button class="b2" id="noex">Togli esempi</button></p>`:''}
@@ -125,11 +128,11 @@ new(){const d=draft,y=new Date().getFullYear(),ys=[...new Set([y,y-1,y-2,d.year]
  <fieldset><legend>Anno della spesa</legend><div class="chips">${chips('yr',ys.map(v=>({id:v,n:v})),d.year)}</div><p class="s">Segue la data. Per una CU scegli l’anno dei redditi.</p></fieldset>
  <fieldset><label><span class="lb">Descrizione</span><input type="text" id="desc" maxlength="60" placeholder="Es. Farmacia, dentista" autocomplete="off" value="${esc(d.desc)}"></label></fieldset>
  <details class="s" id="seen" style="margin-top:20px" hidden><summary style="min-height:32px;cursor:pointer">Testo letto dal documento</summary><p>Serve a capire gli errori di lettura. Può contenere dati personali.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px"></pre></details><div class="path" id="path"></div><div id="warn" role="status"></div><button class="go wide" id="save">${d.edit?'Salva modifiche':'Archivia'}</button><p class="er" id="er" role="alert"></p></form></main>`},
-doc(){const d=docs.find(x=>x.id===cur);if(!d){view='home';return V.home()}
+doc(){const d=mine().find(x=>x.id===cur);if(!d){view='home';return V.home()}
  return head(esc(d.desc||nm('cats',d.cat)),'<p></p>',`<button class="b2" data-go="home" style="color:var(--ink)">Chiudi</button>`)+`<main class="w f">${d.files.map(f=>!f.blob?`<div class="files"><div>${thumb(f)}<span>${esc(f.name)}<br>${f.g?.s?`<a href="https://drive.google.com/file/d/${encodeURIComponent(f.g.id)}/view" target="_blank" rel="noopener" style="color:var(--link)">Apri da Drive</a>`:'<small>Il file è solo sul dispositivo da cui è stato inserito: apri lì l’app per salvarlo su Drive.</small>'}</span></div></div>`:isPic(f)?`<img class="big" alt="Foto del documento" src="${url(f)}">`:`<div class="files"><div>${thumb(f)}<span>${esc(f.name)}<br><small><a href="${url(f)}" target="_blank" rel="noopener" style="color:var(--link)">Apri il PDF</a></small></span></div></div>`).join('')||'<p class="s">Documento di esempio, senza file.</p>'}
  <dl>${[['Tipo di spesa',nm('cats',d.cat)],['Familiare',nm('ppl',d.who)],['Data',dmy(d.date)],['Importo',d.amt==null?'Non indicato':eur(d.amt)],['Anno della spesa',d.year]].map(r=>`<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl><div class="path">${path(d)}<p class="s" id="gst">${gst(d)}</p></div><div class="pick"><button class="b2" id="edit">Modifica</button><button class="b2" id="del">Elimina</button></div>${d.files.length&&G.st.on?`<button class="b2 wide" id="prt" style="margin-top:10px">${inSheet(d)?'Togli dal foglio di stampa':'Aggiungi al foglio di stampa farmacia'}</button>`:''}</main>`},
 set(){const sec=(k,t,p)=>`<h2>${t}</h2>${S[k].map(x=>`<div class="row"><input type="text" id="n-${esc(x.id)}" data-ren="${k}" data-id="${esc(x.id)}" value="${esc(x.n)}" maxlength="40" aria-label="Nome"><button class="b2" data-rm="${k}" data-id="${esc(x.id)}" aria-label="Togli ${esc(x.n)}">Togli</button></div>${k==='ppl'?`<div style="margin-bottom:18px"><input type="text" id="cf-${esc(x.id)}" data-cfp="${esc(x.id)}" value="${esc(x.cf||'')}" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${x.cx&&!x.cf?'Codice fiscale bloccato':'Codice fiscale (facoltativo)'}" aria-label="Codice fiscale di ${esc(x.n)}"><p class="er" id="ce-${esc(x.id)}" role="alert" hidden></p></div>`:''}${k==='cats'?`<label class="att" style="margin-bottom:12px"><input type="checkbox" id="fr-${esc(x.id)}" data-free="${esc(x.id)}" ${x.free?'checked':''}><span class="s">Importo facoltativo</span></label>`:''}`).join('')}<form class="row" data-add="${k}"><input type="text" id="add-${k}" maxlength="40" placeholder="${p}" aria-label="${p}"><button class="go">Aggiungi</button></form>`;
- return head('Elenchi','<p>Tocca un nome o un codice per cambiarlo.</p><p></p>')+`<main class="w f">${sec('ppl','Familiari','Nuovo familiare')}<p class="s">Con il codice fiscale l’app riconosce di chi è lo scontrino. </p><div id="ck"></div>${sec('cats','Tipi di spesa','Nuovo tipo di spesa')}<p class="s">Ogni tipo di spesa diventa una cartella dentro l’anno.</p><h2>Google Drive</h2><div id="gd"></div><h2>Dove restano i dati</h2><p>${persist?'In questo browser e nella cartella dell’archivio su Drive: elenchi, importi e documenti. I codici fiscali vanno su Drive solo cifrati con la tua password. Ogni dispositivo collegato allo stesso account Google vede gli stessi dati. Su Drive non eliminare i file “Archivio spese 730 - dati”.':'Questo browser non conserva i dati: chiudendo la pagina si perdono.'} Foto, PDF e mail vengono letti solo sul dispositivo.</p>${appUI()}<p class="s"><a href="privacy.html" style="color:var(--link)">Privacy</a> e <a href="termini.html" style="color:var(--link)">termini</a></p></main>`}};
+ return head('Elenchi','<p>Tocca un nome o un codice per cambiarlo.</p><p></p>')+`<main class="w f">${sec('ppl','Familiari','Nuovo familiare')}<p class="s">Con il codice fiscale l’app riconosce di chi è lo scontrino. </p><div id="ck"></div>${sec('cats','Tipi di spesa','Nuovo tipo di spesa')}<p class="s">Ogni tipo di spesa diventa una cartella dentro l’anno.</p><h2>Google Drive</h2><div id="gd"></div><h2>Dove restano i dati</h2><p>${persist?'In questo browser e nella cartella dell’archivio su Drive: elenchi, importi e documenti. I codici fiscali vanno su Drive solo cifrati con la tua password. Ogni dispositivo collegato allo stesso account Google vede gli stessi dati. Su Drive non eliminare i file “Archivio spese 730 - dati”.':'Questo browser non conserva i dati: chiudendo la pagina si perdono.'} Foto, PDF e mail vengono letti solo sul dispositivo.</p>${arUI()}${appUI()}<p class="s"><a href="privacy.html" style="color:var(--link)">Privacy</a> e <a href="termini.html" style="color:var(--link)">termini</a></p></main>`}};
 V.mail=()=>head('Allegati da mail','<p></p>','<button class="b2" id="mback" style="color:var(--ink)">Indietro</button>')+`<main class="w f"><h2 style="margin-top:8px">Dal cellulare</h2><p>Nella tua app di posta apri l’allegato e salvalo sul telefono. Poi torna indietro e tocca Scegli file.</p><h2>Dal computer</h2><p>Salva la mail intera come file .eml e aprila qui: scegli gli allegati, data e mittente si compilano da soli. In Gmail: menu con tre puntini, Scarica messaggio.</p><div class="pick" style="margin-top:16px"><label class="b2 frm" style="background:var(--yellow);color:#131a3a">Apri mail salvata<input type="file" id="eml"></label></div><div id="mlist" aria-live="polite"></div></main>`;
 
 /* Lettura di una mail .eml dentro il browser: nessun invio, nessun connettore */
@@ -223,7 +226,7 @@ const fail=(m,el)=>{$('#er').textContent=m;$(el)?.focus({preventScroll:true});$(
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.go)go(D.go);
- else if('new'in D){draft??={files:[],cat:'',who:S.ppl.length===1?S.ppl[0].id:'',date:now(),year:new Date().getFullYear(),amtS:'',desc:''};go('new')}
+ else if('new'in D){draft??={sp:ar(),files:[],cat:'',who:S.ppl.length===1?S.ppl[0].id:'',date:now(),year:new Date().getFullYear(),amtS:'',desc:''};go('new')}
  else if(D.doc){cur=D.doc;go('doc')}
  else if(b.id==='noex'){const old=docs;docs=docs.filter(d=>!d.ex);kv('noex',1);render();toast('Esempi tolti',()=>{docs=[...docs,...old.filter(d=>d.ex)];kv('noex',null);render()})}
  else if(b.id==='cancel'){const o=draft;draft=null;saveDraft();go(o.edit?'doc':'home');if(o.files.length&&!o.edit||o.desc||o.amtS)toast('Inserimento annullato',()=>{draft=o;saveDraft();go('new')})}
@@ -242,12 +245,12 @@ let gone=[];
 document.addEventListener('input',e=>{if(e.target.id==='mkn'&&G.st.mk)G.st.mk.name=e.target.value});
 /* Dati condivisi (sync.js): cosa si condivide e come si applica ciò che arriva. Foto e bozze restano sul dispositivo */
 const item=x=>({n:x.n,free:!!x.free}),flatS=s=>{const F={};for(const x of s.cats)F['c/'+x.id]=item(x);for(const x of s.ppl)F['p/'+x.id]=item(x);return F};
-const flat=()=>{const F=flatS(S);if(S.key)F.key=S.key;for(const y in S.fg||{})F['r/'+y]=S.fg[y];for(const y in S.op||{})F['o/'+y]=S.op[y];for(const x of S.ppl)if(x.cx)F['k/'+x.id]=x.cx;for(const d of docs)if(!d.ex){F['d/'+d.id]={cat:d.cat,who:d.who,date:d.date,year:d.year,desc:d.desc,amt:d.amt??null,...(d.pr!=null&&{pr:d.pr}),files:d.files.map(f=>({id:f.id,name:f.name,type:f.blob?.type||f.type||'',...(f.src&&{src:f.src})}))};for(const f of d.files)if(f.g)F['g/'+f.id]=f.g}
- if(G.st.root)F.root={id:G.st.root.id,n:G.st.root.n};for(const k in G.st.dirs)F['f/'+k]=G.st.dirs[k];return F};
+const flat=()=>{const F=flatS(S);if(S.key)F.key=S.key;for(const y in S.fg||{})F['r/'+y]=S.fg[y];for(const y in S.op||{})F['o/'+y]=S.op[y];for(const x of S.ppl)if(x.cx)F['k/'+x.id]=x.cx;for(const d of docs)if(!d.ex){F['d/'+d.id]={cat:d.cat,who:d.who,date:d.date,year:d.year,desc:d.desc,amt:d.amt??null,...(d.pr!=null&&{pr:d.pr}),...(d.sp&&{sp:d.sp}),files:d.files.map(f=>({id:f.id,name:f.name,type:f.blob?.type||f.type||'',...(f.src&&{src:f.src})}))};for(const f of d.files)if(f.g)F['g/'+f.id]=f.g}
+ if(S.ar)F.ar=S.ar;for(const[a,s]of Object.entries(G.st.sets)){if(s.root)F[a+'root']={id:s.root.id,n:s.root.n};for(const k in s.dirs)F[a+'f/'+k]=s.dirs[k]}return F};
 const applyAll=R=>{const live=p=>Object.entries(R).filter(([k,r])=>k.startsWith(p)&&!r.x).map(([k,r])=>[k.slice(p.length),r.v]),blob=new Map(docs.flatMap(d=>d.files.map(f=>[f.id,f]))),D=live('d/'),old=docs;
  docs=[...docs.filter(d=>d.ex),...D.map(([id,v])=>({id,...v,files:v.files.map(m=>{const o=blob.get(m.id),g=R['g/'+m.id];return{...m,...(o?.blob&&{blob:o.blob}),...(o?.img&&{img:o.img}),...(g&&!g.x&&{g:g.v})}})}))];
  const list=(k,p,f)=>{const L=new Map(live(p));for(const[,v]of D)if(!L.has(v[f])&&R[p+v[f]])L.set(v[f],R[p+v[f]].v);if(!L.size)return;const ids=[...S[k].map(x=>x.id).filter(i=>L.has(i)),...[...L.keys()].filter(i=>!S[k].some(x=>x.id===i))];S[k]=ids.map(id=>{const o=k==='ppl'&&S[k].find(x=>x.id===id),c=k==='ppl'&&R['k/'+id];return{id,...L.get(id),...(o?.cf&&{cf:o.cf}),...(o?.cs&&{cs:o.cs}),...(o?.nu&&{nu:1}),...(c&&!c.x&&{cx:c.v})}})};
- S.key=R.key&&!R.key.x?R.key.v:undefined;S.fg=Object.fromEntries(live('r/'));S.op=Object.fromEntries(live('o/'));list('cats','c/','cat');list('ppl','p/','who');G.share(R.root&&!R.root.x?R.root.v:null,Object.fromEntries(live('f/')));
+ S.key=R.key&&!R.key.x?R.key.v:undefined;S.ar=R.ar&&!R.ar.x?R.ar.v:undefined;S.fg=Object.fromEntries(live('r/'));S.op=Object.fromEntries(live('o/'));list('cats','c/','cat');list('ppl','p/','who');G.share(Object.fromEntries(['','t'].map(a=>[a,{root:R[a+'root']&&!R[a+'root'].x?R[a+'root'].v:null,dirs:Object.fromEntries(live(a+'f/'))}])));
  if(who&&!S.ppl.some(p=>p.id===who))who='';if(draft){if(!S.cats.some(c=>c.id===draft.cat))draft.cat='';if(!S.ppl.some(p=>p.id===draft.who))draft.who='';for(const f of draft.files){const g=R['g/'+f.id];if(g&&!g.x)f.g=g.v}}
  gdel=[...gdel,...old.filter(d=>!d.ex&&!docs.some(x=>x.id===d.id)).map(d=>d.id)];gall=1;
  const a=document.activeElement;if(view!=='new'&&view!=='mail'&&!(/^(text|password)$/.test(a?.type)&&a.closest('main')))render();seal()};
@@ -285,6 +288,19 @@ const ckDo=async a=>{if(ckb)return;cke='';
  ckb=0;if(cke)ckUI();else{document.activeElement?.blur();if(view==='set')render();const lost=S.ppl.filter(x=>x.cx&&!x.cf).length;toast(a==='save'?lost?'Password salvata. Reinserisci i codici mancanti':'Password salvata':'Codici fiscali sbloccati')}};
 document.addEventListener('click',e=>{const a=e.target.closest('[data-ck]')?.dataset.ck;if(a)ckDo(a)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&/^ck[012]$/.test(e.target.id))ckDo(e.target.id==='ck0'?'unlock':'save')});
+/* Archivio di prova */
+const arUI=()=>{if(!G.st.on)return'';const T=docs.filter(d=>d.sp==='t').length,R=docs.filter(d=>!d.ex&&!d.sp).length,z=G.st.sets,b=(a,t,go)=>`<button type="button" class="${go?'go':'b2'}" data-ar="${a}">${t}</button>`;
+ return`<h2>Archivio di prova</h2><p>${ar()?`Stai facendo prove. ${R?'I documenti reali non vengono toccati.':''}`:'Le prove hanno documenti, cartella e foglio di stampa separati.'} Familiari, tipi di spesa e codici fiscali sono in comune. Il cambio vale per tutti i dispositivi.</p><div class="chips">${ar()?b('','Passa all’archivio reale',1):b('t','Passa alle prove',1)}${!ar()&&!T&&!z.t.root&&(R||z[''].root)?b('conv','Quello inserito finora è di prova'):''}${T||z.t.root?b('del','Elimina le prove'):''}</div>`};
+const arDo=async a=>{const T=docs.filter(d=>d.sp==='t');
+ if(a==='conv'&&!confirm('I documenti e la cartella attuali diventano di prova. L’archivio reale riparte vuoto e sceglierai la sua cartella. Continuo?'))return;
+ if(a==='del'&&!confirm(`Elimino ${T.length} document${T.length===1?'o':'i'} di prova? I file vanno nel cestino di Drive. L’archivio reale e la cartella di prova restano.`))return;
+ await G.turn(async()=>{const z=G.st.sets,W=[];
+  if(a==='conv'){for(const d of docs)if(!d.ex&&!d.sp){d.sp='t';W.push(putDoc(d))}z.t=z[''];z['']={root:null,dirs:{}};for(const k of['fg','op'])S[k]=Object.fromEntries(Object.entries(S[k]||{}).map(([y,v])=>[y.startsWith('t')?y:'t'+y,v]));S.ar='t';if(draft&&!draft.sp)draft.sp='t'}
+  else if(a==='del'){const ids=[...T.flatMap(d=>d.files.map(f=>f.g?.id)),...Object.entries(S.fg||{}).filter(([y])=>y.startsWith('t')).map(([,r])=>r.id)].filter(Boolean);G.st.trash=[...new Set([...G.st.trash,...ids])];docs=docs.filter(d=>d.sp!=='t');for(const d of T)W.push(delDoc(d.id));for(const k of['fg','op'])S[k]=Object.fromEntries(Object.entries(S[k]||{}).filter(([y])=>!y.startsWith('t')));z.t={root:null,dirs:{}};delete S.ar;if(draft?.sp==='t'){draft=null;saveDraft()}}
+  else if(a)S.ar='t';else delete S.ar;
+  W.push(setSave());await Promise.all(W)});
+ who='';year=null;go(a==='del'?'set':'home');toast(a==='del'?'Prove eliminate: ora sei nell’archivio reale':ar()?'Ora sei nell’archivio di prova':'Ora sei nell’archivio reale')};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ar]');if(b)arDo(b.dataset.ar)});
 /* App installabile */
 let inst=null;const alone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const appUI=()=>alone()?'':`<h2>Installa l’app</h2><p>${inst?'L’app si apre a schermo intero, anche senza rete.':'In Chrome apri il menu con tre puntini e tocca “Aggiungi a schermata Home” o “Installa app”. Su iPhone, in Safari: Condividi, “Aggiungi alla schermata Home”.'}</p>${inst?'<button class="go wide" id="inst">Installa</button>':''}`;
@@ -294,26 +310,26 @@ navigator.serviceWorker?.register('sw.js').catch(e=>console.warn('Uso senza rete
 /* File scelti da Drive; i nomi creati dallo script di Gmail danno anche data e mittente */
 document.addEventListener('click',e=>{if(!e.target.closest('#gimp'))return;if(!G.st.ready)return toast(G.st.err||'Carico l’accesso a Google: riprova tra un attimo');
  const d=draft,er=()=>{if(view==='new'&&G.st.err)$('#er').textContent=G.st.err};
- G.importFiles(id=>[...docs.flatMap(x=>x.files),...d.files].some(f=>f.src===id),(L,dup,err)=>{if(draft!==d||view!=='new')return;
+ G.importFiles(id=>[...docs.filter(x=>(x.sp||'')===(d.sp||'')).flatMap(x=>x.files),...d.files].some(f=>f.src===id),(L,dup,err)=>{if(draft!==d||view!=='new')return;
   const m=L[0]?.name.match(/^(\d{4}-\d\d-\d\d) (.+?) - /);if(m&&!d.edit){if(!d.desc){d.desc=m[2].slice(0,60);d.descAuto=0}if(!d.dt){d.date=m[1];if(!d.yt)d.year=+m[1].slice(0,4)}saveDraft();render()}
   $('#er').textContent=err;if(dup.length)toast(dup.length>1?dup.length+' file già aggiunti in precedenza':'File già aggiunto in precedenza');else if(m)toast('Controlla la data presa dalla mail');if(L.length)addFiles(L)}).then(er)});
 /* Foglio di stampa (stampa.js): fg = impaginazione condivisa, op = scelte e pagine già stampate */
 const inSheet=d=>d.pr??(/farmac/i.test(d.desc)&&!free(d.cat));
-const sheet={years:()=>[...new Set([...docs.filter(d=>!d.ex&&inSheet(d)).map(d=>d.year),...Object.keys(S.fg||{}).map(Number)])],
- files:y=>docs.filter(d=>!d.ex&&d.year===y&&inSheet(d)).flatMap(d=>d.files.filter(f=>f.g?.s).map(f=>({d,f}))),
- get:y=>S.fg?.[y],big:y=>!!S.op?.[y]?.big,today:now,
- set:(y,r)=>{S.fg={...S.fg};if(r)S.fg[y]=r;else delete S.fg[y];return setSave()},
+const sheet={years:()=>[...new Set([...mine().filter(d=>!d.ex&&inSheet(d)).map(d=>d.year),...Object.keys(S.fg||{}).filter(k=>k.startsWith('t')===!!ar()).map(k=>+k.replace('t',''))])],ids:()=>Object.values(S.fg||{}).map(r=>r.id),
+ files:y=>mine().filter(d=>!d.ex&&d.year===y&&inSheet(d)).flatMap(d=>d.files.filter(f=>f.g?.s).map(f=>({d,f}))),
+ get:y=>S.fg?.[ar()+y],big:y=>!!S.op?.[ar()+y]?.big,today:now,
+ set:(y,r)=>{S.fg={...S.fg};if(r)S.fg[ar()+y]=r;else delete S.fg[ar()+y];return setSave()},
  cache:async(id,fid,blob)=>{const d=docs.find(x=>x.id===id),f=d?.files.find(x=>x.id===fid);if(f){f.blob=blob;await putDoc(d)}}};
-const fsUI=()=>{const el=$('#fs');if(!el)return;const n=docs.filter(d=>!d.ex&&d.year===year&&inSheet(d)&&d.files.length).length,r=sheet.get(year),pg=r?.pg.map((p,i)=>p&&{...p,n:i+1}).filter(Boolean)||[],done=S.op?.[year]?.p||[],to=pg.filter(p=>!done.includes(p.h)).map(p=>p.n),k=new Set(r?.it.map(i=>i.f)).size,late=sheet.files(year).length!==(r?k+r.bad.length:0)||n&&!r;let h='';
+const fsUI=()=>{const el=$('#fs');if(!el)return;const n=mine().filter(d=>!d.ex&&d.year===year&&inSheet(d)&&d.files.length).length,r=sheet.get(year),pg=r?.pg.map((p,i)=>p&&{...p,n:i+1}).filter(Boolean)||[],done=S.op?.[ar()+year]?.p||[],to=pg.filter(p=>!done.includes(p.h)).map(p=>p.n),k=new Set(r?.it.map(i=>i.f)).size,late=sheet.files(year).length!==(r?k+r.bad.length:0)||n&&!r;let h='';
  if(G.st.on&&(n||r)){const bad=docs.flatMap(d=>d.files.map(f=>[d,f])).filter(([,f])=>r?.bad.includes(f.id)).map(([d])=>d.desc||'documento');
   h=`<div class="gd"><p><b>Foglio di stampa farmacia ${year}</b></p>${r?`<p>${k} scontrin${k===1?'o':'i'} su ${pg.length} pagin${pg.length===1?'a':'e'} A4. ${to.length?`Da stampare: pagin${to.length===1?'a':'e'} ${to.join(', ')}.`:'Tutto già stampato.'}</p>`:''}${G.st.work||late?`<p class="s">${G.st.work||(G.logged()?'Si aggiorna al prossimo salvataggio su Drive.':'Si aggiorna quando accedi con Google.')}</p>`:''}${bad.length?`<p class="er">Non inseriti, file non leggibile: ${esc(bad.join(', '))}.</p>`:''}${r?`<div class="chips"><a class="go" style="display:flex;align-items:center" href="https://drive.google.com/file/d/${encodeURIComponent(r.id)}/view" target="_blank" rel="noopener">Apri il PDF</a>${to.length?'<button type="button" class="b2" data-fs="done">Ho stampato</button>':''}<button type="button" class="b2" data-fs="big">${sheet.big(year)?'Più piccoli':'Più grandi'}</button></div>`:''}</div>`}
  if(el._h!==h){el._h=h;el.innerHTML=h}};
-document.addEventListener('click',e=>{const a=e.target.closest('[data-fs]')?.dataset.fs,op=v=>{S.op={...S.op,[year]:{big:sheet.big(year),p:S.op?.[year]?.p||[],...v}};setSave();fsUI()};
- if(a==='done'){const was=S.op?.[year]?.p||[];op({p:sheet.get(year).pg.filter(Boolean).map(p=>p.h)});toast('Pagine segnate come stampate',()=>op({p:was}))}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-fs]')?.dataset.fs,op=v=>{S.op={...S.op,[ar()+year]:{big:sheet.big(year),p:S.op?.[ar()+year]?.p||[],...v}};setSave();fsUI()};
+ if(a==='done'){const was=S.op?.[ar()+year]?.p||[];op({p:sheet.get(year).pg.filter(Boolean).map(p=>p.h)});toast('Pagine segnate come stampate',()=>op({p:was}))}
  else if(a==='big'){op({big:!sheet.big(year)});toast('Rifaccio tutte le pagine');G.sync()}
  else if(e.target.id==='prt'){const d=docs.find(x=>x.id===cur);d.pr=!inSheet(d);putDoc(d);render();toast(d.pr?'Aggiunto al foglio di stampa':'Tolto dal foglio di stampa')}});
 /* Google Drive (drive.js) */
-const G=Drive({docs:()=>docs,draft:()=>draft,names,catName:id=>clean(nm('cats',id))||'Altro',saveDoc:putDoc,kv,data:Y,sheet,changed:()=>{gdUI();fsUI();ckUI();if(G.st.made){toast(G.st.made);G.st.made=''}}});
+const G=Drive({docs:()=>docs,mine,ar,draft:()=>draft,names,catName:id=>clean(nm('cats',id))||'Altro',saveDoc:putDoc,kv,data:Y,sheet,changed:()=>{gdUI();fsUI();ckUI();if(G.st.made){toast(G.st.made);G.st.made=''}}});
 const gst=d=>!d.files.length||!G.st.on?'':d.files.some(f=>!f.blob&&!f.g?.s)?'Non ancora salvato su Drive.':G.todo().some(x=>x.d.id===d.id)?'Non ancora salvato su Drive.':'Salvato su Drive.';
 const gdUI=()=>{const s=G.st,el=$('#gd'),x=$('#gst');if(x){const d=docs.find(d=>d.id===cur);if(d)x.textContent=gst(d)}if(!el)return;
  const n=G.todo().length+s.trash.length,set=view==='set',bt=(id,t,go)=>`<button type="button" class="${go?'go':'b2'}" data-gd="${id}">${t}</button>`,file=n===1?'1 modifica da salvare':n+' modifiche da salvare';let p='',b='';
@@ -323,7 +339,7 @@ const gdUI=()=>{const s=G.st,el=$('#gd'),x=$('#gst');if(x){const d=docs.find(d=>
  else if(s.ask){p=`Su Drive hai già la cartella <b>${esc(s.ask.name)}</b>${s.ask.k.includes('/')?' dentro '+esc(s.dirs[s.ask.k.split('/')[0]]?.n||''):''}? Se c’è, sceglila: così non si crea un doppione.`;b=bt('pick','Scegli la mia cartella',1)+bt('make','Non c’è, creala')+bt('mkOpen','Creala in un altro punto')}
  else if(!G.logged()){p=s.root?(n?`Drive: ${file}.`:Y.S.dirty?'Hai modifiche da condividere con gli altri dispositivi.':'Accedi per vedere le novità dagli altri dispositivi.'):'Collega il tuo Google Drive per salvare i documenti e ritrovarli su ogni dispositivo. L’app vede solo i file che crea e le cartelle che scegli.';b=p?bt('login','Accedi con Google',1):''}
  else if(!s.root&&!s.pulled){p=s.busy?'Cerco i tuoi dati su Drive…':'Non ho potuto leggere i dati su Drive.';b=s.busy?'':bt('sync','Riprova',1)}
- else if(!s.root){p='Scegli su Drive la cartella <b>Denuncia dei Redditi</b>.';b=bt('root','Scegli la cartella',1)+bt('mkOpen','Crea una nuova cartella')}
+ else if(!s.root){p=ar()?'Scegli su Drive una cartella per le prove, diversa da quella reale.':'Scegli su Drive la cartella <b>Denuncia dei Redditi</b>. Per fare prima delle prove usa un archivio separato.';b=bt('root','Scegli la cartella',1)+bt('mkOpen','Crea una nuova cartella')+(ar()?'':'<button type="button" class="b2" data-ar="t">Inizia con le prove</button>')}
  
  else if(s.busy&&n)p=`Salvo su Drive… ${file}.`;
  else if(n){p=`Drive: ${file}.`;b=bt('sync','Salva ora',1)}
@@ -349,7 +365,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const k=e.target
  if(k){const i=$('#add-'+k),v=i.value.trim();if(!v)return i.focus();if(dup(k,v))return toast('Nome già presente');S[k].push({id:uid(),n:v});setSave();render();$('#add-'+k).focus({preventScroll:true});return}
  const d=draft;if(e.target.id!=='form'||!d)return;const a=amount(d.amtS);
  const m=missing();if(m.length)return fail('Completa: '+m[0][0]+'.',m[0][1]);
- const pr=d.pr??(d.files.some(f=>f.farm)&&!free(d.cat)?true:undefined),o={...(pr!=null&&{pr}),id:d.id||uid(),cat:d.cat,who:d.who,date:d.date,year:d.year,desc:d.desc.trim(),amt:a,files:d.files.map(({id,name,blob,type,img,g,src})=>({id,name,...(blob?{blob,type:blob.type}:{type}),...(img&&{img}),...(g&&{g}),...(src&&{src})}))};
+ const pr=d.pr??(d.files.some(f=>f.farm)&&!free(d.cat)?true:undefined),o={...(d.sp&&{sp:d.sp}),...(pr!=null&&{pr}),id:d.id||uid(),cat:d.cat,who:d.who,date:d.date,year:d.year,desc:d.desc.trim(),amt:a,files:d.files.map(({id,name,blob,type,img,g,src})=>({id,name,...(blob?{blob,type:blob.type}:{type}),...(img&&{img}),...(g&&{g}),...(src&&{src})}))};
  if(d.ex&&!d.files.length)o.ex=1;
  const i=docs.findIndex(x=>x.id===o.id),off=i<0?[]:docs[i].files.filter(f=>!o.files.some(x=>x.id===f.id));i<0?docs.push(o):docs[i]=o;draft=null;year=o.year;who='';cur=o.id;go(d.edit?'doc':'home');
  toast(d.edit?'Modifiche salvate':`Archiviato in ${o.year+1} / ${nm('cats',o.cat)}`);
