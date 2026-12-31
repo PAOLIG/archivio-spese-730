@@ -19,15 +19,21 @@ function spegni() {
 
 function copiaAllegati() {
   const fine = Date.now() + 4.5 * 60 * 1000, label = etichetta_(), memo = PropertiesService.getScriptProperties(), fatti = memo.getProperties();
-  let copiati = 0, errori = 0, pagina;
+  let copiati = 0, errori = 0, trovate = 0, pagina;
   do {
-    const r = Gmail.Users.Messages.list('me', { labelIds: [label], maxResults: 100, pageToken: pagina });
+    const filtro = { labelIds: [label], maxResults: 100 };
+    if (pagina) filtro.pageToken = pagina;
+    const r = Gmail.Users.Messages.list('me', filtro);
     for (const { id } of r.messages || []) {
-      if (fatti['m' + id]) continue;
+      trovate++;
+      if (fatti['v' + id]) continue;
       if (Date.now() > fine) { console.log('Tempo finito: continuo al prossimo giro. Copiati: ' + copiati); return; }
       try {
         const m = Gmail.Users.Messages.get('me', id, { format: 'full' });
-        for (const p of allegati_(m.payload)) {
+        const L = allegati_(m.payload), chi = testata_(m.payload, 'From').split('<')[0].replace(/"/g, '').trim();
+        const altri = scartati_(m.payload, L);
+        console.log('Mail di ' + chi + ' del ' + giorno_(m) + ': ' + (L.length ? L.length + ' allegati da copiare' : 'nessun PDF o foto allegati') + (altri.length ? '. Ignorati: ' + altri.join(', ') : ''));
+        for (const p of L) {
           const chiave = 'a' + id + '.' + p.partId;
           if (fatti[chiave]) continue;
           const dati = p.body.attachmentId ? Gmail.Users.Messages.Attachments.get('me', id, p.body.attachmentId).data : p.body.data;
@@ -36,7 +42,7 @@ function copiaAllegati() {
           memo.setProperty(chiave, '1');
           copiati++;
         }
-        memo.setProperty('m' + id, '1');
+        memo.setProperty('v' + id, '1');
       } catch (e) {
         errori++;
         console.error('Mail ' + id + ' non copiata, riprovo al prossimo giro: ' + e.message);
@@ -44,12 +50,15 @@ function copiaAllegati() {
     }
     pagina = r.nextPageToken;
   } while (pagina);
-  console.log('Allegati copiati: ' + copiati + (errori ? '. Mail con errori: ' + errori : ''));
+  console.log('Mail con etichetta "' + ETICHETTA + '": ' + trovate + '. Allegati copiati ora: ' + copiati + (errori ? '. Mail con errori: ' + errori : ''));
 }
 
 function etichetta_() {
-  const l = (Gmail.Users.Labels.list('me').labels || []).find(x => x.name.toLowerCase() === ETICHETTA.toLowerCase());
-  if (!l) throw new Error('Etichetta "' + ETICHETTA + '" non trovata in Gmail: creala o correggi il nome in alto nello script.');
+  const tutte = (Gmail.Users.Labels.list('me').labels || []).filter(x => x.type !== 'system'), cerca = ETICHETTA.trim().toLowerCase();
+  /* Va bene anche una sottoetichetta, per esempio Casa/730, se è l'unica con quel nome */
+  const sotto = tutte.filter(x => x.name.toLowerCase().split('/').pop().trim() === cerca);
+  const l = tutte.find(x => x.name.trim().toLowerCase() === cerca) || (sotto.length === 1 ? sotto[0] : null);
+  if (!l) throw new Error('Etichetta "' + ETICHETTA + '" non trovata in Gmail. Etichette presenti: ' + tutte.map(x => x.name).join(', '));
   return l.id;
 }
 
@@ -65,16 +74,31 @@ function cartella_(memo) {
   return n.id;
 }
 
-/* PDF e foto allegati; salta loghi e immagini dentro il testo della mail */
+/* PDF e foto allegati. Le immagini dentro il testo della mail contano solo se grandi: le piccole sono loghi e firme */
 function allegati_(p) {
   const out = [];
   (function giro(x) {
     if (!x) return;
     const inline = /^inline/i.test(testata_(x, 'Content-Disposition')) || !!testata_(x, 'Content-ID') && !/^attachment/i.test(testata_(x, 'Content-Disposition'));
-    if (x.filename && x.body && tipo_(x) && !(inline && tipo_(x) !== 'application/pdf')) out.push(x);
+    if (x.filename && x.body && tipo_(x) && !(inline && tipo_(x) !== 'application/pdf' && (x.body.size || 0) < 150000)) out.push(x);
     (x.parts || []).forEach(giro);
   })(p);
   return out;
+}
+
+/* Nomi degli allegati non copiati, per capire dal registro perché manca qualcosa */
+function scartati_(p, presi) {
+  const out = [];
+  (function giro(x) {
+    if (!x) return;
+    if (x.filename && !presi.includes(x)) out.push(x.filename);
+    (x.parts || []).forEach(giro);
+  })(p);
+  return out;
+}
+
+function giorno_(m) {
+  return Utilities.formatDate(new Date(Number(m.internalDate)), 'Europe/Rome', 'yyyy-MM-dd');
 }
 
 function tipo_(p) {
@@ -87,7 +111,7 @@ function tipo_(p) {
 function nome_(m, p) {
   const da = testata_(m.payload, 'From'), chi = (da.split('<')[0].replace(/"/g, '').trim() || da.replace(/[<>]/g, '').trim() || 'Mail');
   const pulito = s => s.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
-  return Utilities.formatDate(new Date(Number(m.internalDate)), 'Europe/Rome', 'yyyy-MM-dd') + ' ' + pulito(chi).replace(/ - /g, ' ').slice(0, 60) + ' - ' + pulito(p.filename);
+  return giorno_(m) + ' ' + pulito(chi).replace(/ - /g, ' ').slice(0, 60) + ' - ' + pulito(p.filename);
 }
 
 function testata_(p, n) {
