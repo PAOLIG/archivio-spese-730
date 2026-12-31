@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
 <style>
+/* Finestra di scelta di Google: su schermi piccoli occupa tutto lo schermo */
+@media (max-width:760px),(max-height:520px){.picker-dialog{position:fixed!important;inset:0!important;width:100%!important;height:100vh!important;height:100dvh!important;margin:0!important;border:0!important;box-sizing:border-box}.picker-dialog-content,.picker-dialog-content iframe,.picker-dialog iframe{width:100%!important;height:100%!important;max-width:none!important}}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e1430);--ink:light-dark(#131a3a,#eef0ff);--soft:light-dark(#555d80,#adb5dc);--line:light-dark(#cfd4ea,#363f6e);--blue:light-dark(#2340b8,#2a46c4);--link:light-dark(#2340b8,#a9b8ff);--pink:light-dark(#ffc9d6,#6d2944);--yellow:light-dark(#ffe27a,#ffe27a);--field:light-dark(#fff,#182046);--err:light-dark(#b3123c,#ff9db4)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -194,7 +196,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   saveDraft();go('new');toast('Controlla la data presa dalla mail');addFiles(sel.map(a=>({name:a.name,blob:a.blob})))}});
 const openEml=async f=>{try{M=await readMail(f)}catch{M={err:'Non riesco a leggere questa mail. Salva l’allegato e usa Scegli file.'}}if(view==='mail'){mlist();$('#mlist').scrollIntoView({block:'nearest'})}};
 const render=(top)=>{$('#app').innerHTML=V[view]();gdUI();fsUI();if(view==='set')ckUI();for(const[i,v]of[['home','home'],['set','set']])$('#n-'+i).toggleAttribute('aria-current',view===v);$('nav').hidden=view==='new'||view==='mail';if(view==='new'){fill();read();filesUI();upd()}if(top)scrollTo(0,0)};
-const go=v=>{$('#toast').hidden=true;view=v;render(1)};
+const go=v=>{$('#toast').hidden=true;view=v;render(1);if(!draft)setTimeout(shared,0)};
+/* File arrivati con "Condividi" da un'altra app (sw.js). Se c'è un inserimento aperto aspettano che finisca */
+let sharing=false;const shared=async()=>{if(sharing||!self.caches)return;sharing=true;try{if(!await caches.has('condivisi'))return;const c=await caches.open('condivisi'),K=[...await c.keys()].sort((a,b)=>a.url<b.url?-1:1);if(!K.length)return;
+  if(draft&&(draft.edit||draft.files.length||adding))return toast('Termina questo documento: poi apro il file condiviso');
+  const L=[];for(const k of K){const r=await c.match(k),b=await r.blob(),name=decodeURIComponent(r.headers.get('x-nome')||'scansione.pdf');if(/^image\/|^application\/pdf$/.test(b.type)||/\.(pdf|jpe?g|png|heic|webp)$/i.test(name))L.push({name,blob:/\.pdf$/i.test(name)&&b.type!=='application/pdf'?new Blob([b],{type:'application/pdf'}):b})}
+  if(!L.length){await caches.delete('condivisi');return toast('Si possono aggiungere solo foto e PDF')}
+  draft??=fresh();go('new');await addFiles(L);await caches.delete('condivisi');saveDraft()}catch(e){console.warn('Condivisi:',e);toast('Non riesco ad aprire il file condiviso')}finally{sharing=false}};
+const fresh=()=>({sp:ar(),files:[],cat:'',who:S.ppl.length===1?S.ppl[0].id:'',date:now(),year:new Date().getFullYear(),amtS:'',desc:''});
 const kb=n=>n<1e6?Math.max(1,Math.round(n/1e3))+' KB':(n/1e6).toFixed(1).replace('.',',')+' MB';
 /* Le foto passano dal ritaglio, una alla volta; i PDF entrano come sono */
 let adding=false;
@@ -202,7 +211,7 @@ const addFiles=async list=>{const d=draft;if(adding||!d)return;adding=true;const
  try{for(const f of list){if(!/^image\//.test(f.blob.type)&&!/\.(jpe?g|png|heic|webp)$/i.test(f.name)){put(f);continue}
   try{const o=await ritaglia(f.blob);if(o)put({name:f.name.replace(/\.\w+$/,'')+'.pdf',blob:o.pdf,img:o.img,bw:o.bw,grey:o.grey,was:f.blob.size,...(f.src&&{src:f.src})})}catch(e){console.warn('Ritaglio:',e);put(f);toast('Foto aggiunta senza ritaglio: formato non leggibile qui')}}}finally{adding=false}};
 /* Nell'app Claude per Android la fotocamera non è disponibile alle pagine */
-const inApp=/Android.*; wv\)/.test(navigator.userAgent),LINK=location.href;
+const inApp=/Android.*; wv\)/.test(navigator.userAgent),LINK=location.origin+location.pathname;
 const filesUI=()=>{$('#files').innerHTML=draft.files.map(f=>`<div>${thumb(f)}<span>${esc(f.name)}${f.was?`<br><small>${kb(f.blob.size)}, la foto era ${kb(f.was)}</small>`:''}</span><button type="button" class="b2" data-rf="${esc(f.id)}">Togli</button></div>`).join('')+(draft.ex&&!draft.files.length?'<small>Esempio senza file.</small>':'')};
 /* Dati obbligatori: finché ne manca uno non si archivia */
 const free=id=>!!S.cats.find(c=>c.id===id)?.free;
@@ -251,7 +260,7 @@ const fail=(m,el)=>{$('#er').textContent=m;$(el)?.focus({preventScroll:true});$(
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.go)go(D.go);
- else if('new'in D){draft??={sp:ar(),files:[],cat:'',who:S.ppl.length===1?S.ppl[0].id:'',date:now(),year:new Date().getFullYear(),amtS:'',desc:''};go('new')}
+ else if('new'in D){draft??=fresh();go('new')}
  else if(D.doc){cur=D.doc;go('doc')}
  else if(b.id==='noex'){const old=docs;docs=docs.filter(d=>!d.ex);kv('noex',1);render();toast('Esempi tolti',()=>{docs=[...docs,...old.filter(d=>d.ex)];kv('noex',null);render()})}
  else if(b.id==='cancel'){const o=draft;draft=null;saveDraft();go(o.edit?'doc':'home');if(o.files.length&&!o.edit||o.desc||o.amtS)toast('Inserimento annullato',()=>{draft=o;saveDraft();go('new')})}
@@ -406,7 +415,7 @@ const start=async h=>{db=await open();persist=!!db;navigator.storage?.persist?.(
   const dr=await g('draft');if(dr?.files){draft=dr;view='new';cur=dr.id||null}}
  K=db&&await tx('kv','readonly',s=>s.get('ck'))||null;if(K===true)K=null;G.init(g0);Y.init(y0,defaults);seal();
  if(!draft&&h?.draft){draft={...h.draft,files:[]};view='new'}
- render()};
+ render();if(/[?&]condivisi=/.test(location.search)){const n=/condivisi=0/.test(location.search);history.replaceState(null,'',location.pathname);if(n)toast('Nessun file ricevuto: condividi una foto o un PDF')}shared()};
 window.claude?.hot?.snapshot?.(()=>({draft:draft&&{...draft,files:[]}}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }</script></body></html>

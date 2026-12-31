@@ -15,6 +15,8 @@ const NUMS=[['fatt.',new RegExp('(?<!totale |importo |data |tot\\. )\\bfattura(?
  ['ric.',new RegExp('\\bricevuta(?:[ \\t]+(?:fiscale|sanitaria))?[ \\t:]*(?:\\n?[ \\t]*(?:n(?:umero|um|r|ro)?[.°º*:]{0,2}))?[ \\t]*'+TOK,'gi')],
  ['parc.',new RegExp('\\b(?:parcella|nota|notula|proforma)[ \\t]*(?:n(?:r|ro)?[.°º*:]{0,2})?[ \\t]*'+TOK,'gi')],
  ['n.',new RegExp('\\b(?:documento|doc\\.?)[ \\t]*(?:commerciale[ \\t]*)?(?:n(?:umero|um|r|ro)?[.°º*:]{0,2})[ \\t]*'+TOK,'gi')]];
+/* Scontrini: DOC.0072-0066, con o senza "N." */
+NUMS.push(['n.',/\bdoc\w{0,6}[.:\s]*(?:n[.°:\s]*)?(\d{4}\s?-\s?\d{4})(?!\d)/gi]);
 const number=t=>{let best=null;for(const[nk,re]of NUMS)for(const m of t.matchAll(re)){const no=m[1].replace(/\s+/g,' ').replace(/[-/.]+$/,'');if(no.length>28||/^[0-9a-f]{8}-/i.test(no)||dates(no).length||/^20\d\d$/.test(no))continue;
   const e=m.index+m[0].length,d=dates(t.slice(e,e+60).split('\n')[0])[0],s=(d&&d.i<25?2:0)+(/n[.°ºru*:]/i.test(m[0].slice(0,-m[1].length).slice(-6))?1:0);if(!best||s>best.s)best={nk,no,dt:d&&d.i<25?d.v:'',s}}return best};
 
@@ -42,7 +44,7 @@ const tidy=s=>{s=s.replace(/^[^\p{L}]+|[^\p{L}.'’)]+$/gu,'').replace(/\s+/g,' 
 const good=s=>s.length>3&&(s.match(/\p{L}/gu)||[]).length>=s.replace(/\s/g,'').length*.8;
 const PLACE=/\b((?:para)?farmacia|studio (?:medico|dentistico|odontoiatrico|legale|notarile|tecnico|associato|fisioterapico|professionale)|ambulatorio|poliambulatorio|clinica|casa di cura|ospedale|policlinico|laboratorio|centro (?:medico|ottico|diagnostico|sportivo|fisioterapico)|ottica|istituto|scuola|universit[aà]|comune di|associazione|a\.?s\.?d\.?)\s+\p{L}[^|]*/iu;
 const issuer=L=>{const C=L.map(cells),asl=s=>s.replace(/^.*?azienda\s+(?:unit.{0,2}\s+)?(?:sanitaria\s+locale|usl|sanitaria)\s*/i,'ASL ').replace(/^.*?\b(asl|ausl|usl)\b\s*/i,'ASL ').trim();
- for(const c of C.slice(0,8).flat()){const m=c.match(/^\W*((?:para)?farmacia\s+\p{L}.*)/iu);if(m&&good(tidy(m[1])))return tidy(m[1])}
+ for(const c of C.slice(0,8).flat()){const m=c.match(/^\W*((?:para)?farmacia\s+\p{L}.*)/iu);if(m&&good(tidy(m[1])))return tidy(m[1].replace(/[ ,]+s\.?\s?(r\.?\s?l|p\.?\s?a|n\.?\s?c|a\.?\s?s)\b.*$/i,''))}
  for(const c of C.flat())if(/azienda.*(sanitaria|usl)|\bausl\b/i.test(c)){const s=tidy(asl(c));if(s.length>5)return s.replace(/^Asl/,'ASL')}
  for(const c of C.flat()){const m=c.match(/([\p{L}\d&.'’ -]{3,60}?)[ ,]+s\.?\s?(?:r\.?\s?[l1i]\.?(?:\s?s\.?)?|p\.?\s?a\.?|n\.?\s?c\.?|a\.?\s?s\.?)(?![\p{L}\d])/iu);if(m&&!BANK.test(m[1])){const s=tidy(m[1].replace(/^.*\b(?:sede|parafarmacia|intestazione)\b:?\s*/i,''));if(good(s))return s}}
  for(const c of C.slice(0,25).flat()){const m=c.match(PLACE);if(m){const w=[];for(const x of m[0].split(' ')){if(w.length&&!/^(\p{Lu}[\p{L}'’.]+|di|del|della|dei|medico|dentistico|odontoiatrico)$/u.test(x))break;w.push(x)}const s=tidy(w.join(' '));if(s.includes(' ')&&good(s))return s}}
@@ -69,7 +71,7 @@ self.datiDaTesto=text=>{const L=text.split('\n').filter(l=>l.trim()),t=L.join('\
  /* Il timbro di una marca da bollo ha data e ora proprie, precedenti al documento */
  if(o.dt&&o.dp&&o.dp<o.dt&&!/data\s+(e ora\s+)?(di\s+|del\s+)?pagamento/i.test(t))o.dp='';
  o.pm=pay(L);if(!(o.pm==='Bonifico'&&!/data\s+(di\s+)?pagamento/i.test(t))){}else o.dp='';
- o.ow=owner(L,t);o.is=issuer(L);o.ob=thing(L);
+ o.ow=owner(L,t);o.is=issuer(L);if(!till)o.ob=thing(L);
  const iuv=t.match(/\bIUV\b\D{0,40}(\d{15,18})\b/),av=t.match(/(?<!\d)3((?:\s?\d){17})(?!\s?\d)/);if(iuv||/codice avviso|pagopa/i.test(t)&&av)o.iuv=iuv?iuv[1]:av[1].replace(/\s/g,'');
  if(n?.nk==='fatt.'||/^\W*(fattura|ricevuta)\b/im.test(t)&&!till)o.fat=1;
  for(const k in o)if(!o[k])delete o[k];return o};

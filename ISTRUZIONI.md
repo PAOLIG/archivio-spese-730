@@ -24,6 +24,11 @@ Alla fine: **Passa all'archivio reale**. **Elimina le prove** mette nel cestino 
 Da foto e PDF l'app ricava, se ci sono: chi ha emesso il documento, intestatario, numero, date, oggetto, importo e tipo di pagamento. Compone la descrizione e il nome del file. Ogni campo si può correggere. In Archivio il campo **Cerca** guarda tutti gli anni. Per i documenti già inseriti: apri il documento e tocca **Leggi i dati dal documento**.
 La lettura avviene sul dispositivo; i dati ricavati vengono salvati, non cifrati, nei file dati su Drive.
 
+## Scanner Epson
+Una pagina web non può comandare uno scanner in rete. Le scansioni arrivano così:
+- **Dal telefono**: scansiona con l'app Epson, tocca Condividi e scegli **Spese 730**. Serve l'app installata da Chrome su Android. Funziona anche per foto e PDF di altre app, per esempio gli allegati della posta.
+- **Dallo scanner**: se il modello ha Epson Connect "Scan to Cloud", invia a una cartella di Google Drive e nell'app usa **Prendi da Drive**.
+
 ## Altri dispositivi
 Apri lo stesso indirizzo e accedi con lo stesso account Google: elenchi e documenti compaiono da soli. I dati condivisi stanno nella cartella dell'archivio, nei file "Archivio spese 730 - dati": non eliminarli.
 I codici fiscali vanno su Drive solo cifrati, con una password che scegli in Elenchi. Va inserita una volta per dispositivo e non si può recuperare: se la dimentichi, ne imposti una nuova.

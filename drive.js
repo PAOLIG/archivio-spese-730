@@ -39,14 +39,16 @@ const call=async(u,o={},blob)=>{let r;try{r=await fetch(u,{...o,headers:{Authori
 const json=(u,method,b)=>call(u,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
 const newId=async()=>(await call(API+'files/generateIds?count=1&space=drive')).ids[0];
 
-const pick=(title,parent)=>new Promise(ok=>{const P=google.picker,v=new P.DocsView(P.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes(FT);if(parent)v.setParent(parent);
- new P.PickerBuilder().addView(v).setTitle(title).setLocale('it').setOAuthToken(tok).setDeveloperKey(C.apiKey).setAppId(C.clientId.split('-')[0]).setCallback(d=>{if(d.action===P.Action.PICKED)ok({id:d.docs[0].id,n:d.docs[0].name});else if(d.action===P.Action.CANCEL)ok(null)}).build().setVisible(true)});
+/* Finestra di Google. Prima scheda: si parte da una cartella precisa e si scende; seconda: tutto il Drive, per cercare. Su cellulare lo stile in index.html la porta a tutto schermo */
+const view=(id,types,parent,sel)=>{const P=google.picker,v=new P.DocsView(P.ViewId[id]).setIncludeFolders(true).setMimeTypes(types).setMode(P.DocsViewMode.LIST);if(sel)v.setSelectFolderEnabled(true);if(parent)v.setParent(parent);v.setLabel?.(!parent?'Cerca in tutto Drive':parent==='root'?'Il mio Drive':'Cartella attuale');return v};
+const show=(title,views,multi)=>new Promise(ok=>{const P=google.picker,b=new P.PickerBuilder();for(const v of views)b.addView(v);if(multi)b.enableFeature(P.Feature.MULTISELECT_ENABLED);
+ b.setSize(Math.min(1051,Math.max(566,innerWidth-40)),Math.min(650,Math.max(350,innerHeight-40))).setTitle(title).setLocale('it').setOAuthToken(tok).setDeveloperKey(C.apiKey).setAppId(C.clientId.split('-')[0]).setCallback(d=>{if(d.action===P.Action.PICKED)ok(d.docs);else if(d.action===P.Action.CANCEL)ok([])}).build().setVisible(true)});
+const pick=async(title,parent)=>{const V=[...(parent&&parent!=='root'?[parent]:[]),'root',''].map(p=>view('FOLDERS',FT,p,1)),[d]=await show(title,V);return d?{id:d.id,n:d.name}:null};
 const chooseRoot=async()=>{if(!logged())return login();const a=ar(),f=await pick(a?'Scegli la cartella per le prove':'Scegli la cartella Denuncia dei Redditi');if(!f||f.id===st.root?.id||ar()!==a)return;if(used(f.id)){st.err=a?'Questa è la cartella dell’archivio reale: per le prove scegline un’altra.':'Questa cartella è già usata per le prove o per altro: scegline un’altra.';return changed()}st.root=f;st.dirs={};st.ask=null;st.err='';seen.clear();await save();changed();sync()};
 
 /* Prende da Drive i file scelti nella finestra di Google: l'app può leggere solo quelli */
 const importFiles=async(have,add)=>{if(!st.ready)return;if(!logged())return login(()=>importFiles(have,add));
- const P=google.picker,v=new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setMimeTypes('application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,'+FT);
- const L=await new Promise(ok=>new P.PickerBuilder().addView(v).enableFeature(P.Feature.MULTISELECT_ENABLED).setTitle('Scegli scontrini e fatture').setLocale('it').setOAuthToken(tok).setDeveloperKey(C.apiKey).setAppId(C.clientId.split('-')[0]).setCallback(d=>{if(d.action===P.Action.PICKED)ok(d.docs);else if(d.action===P.Action.CANCEL)ok([])}).build().setVisible(true));
+ const T='application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,'+FT,L=await show('Scegli scontrini e fatture',['root',''].map(p=>view('DOCS',T,p)),1);
  const out=[],dup=[];let err='';for(const f of L){if(f.mimeType===FT)continue;if(have(f.id)){dup.push(f.name);continue}try{const b=await call(API+'files/'+f.id+'?alt=media',{},1);out.push({name:f.name,src:f.id,blob:new Blob([b],{type:f.mimeType||b.type})})}catch(e){err='Non riesco a leggere '+f.name+'. '+e.message;break}}
  if(L.length)add(out,dup,err);changed()};
 
