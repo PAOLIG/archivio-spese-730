@@ -30,7 +30,7 @@ const kind=text=>{const t=text.toLowerCase(),all=fold(text),lines=text.split('\n
  const name=/farmac/.test(t)||top.some(l=>like(l,'farmacia',1)),med=['dispositivo medico','dispositivi medici','totale detraibile'].some(w=>like(all,w,2))||['disp.medico','tipi spesa 730','medicinale','medicinali'].some(w=>like(all,w,1));
  const till=like(all,'documento commerciale',4)||like(all,'di vendita o prestazione',3),other=/ottic|occhial|lenti|dentist|odontoiatr|ortoped|sanitaria/.test(t);
  /* Fatture sanitarie: esenzione IVA dell'art. 10 n. 18, ticket, prestazioni mediche */
- const san=/\bart\.?\s*10\b[^\n]{0,30}\b18\b|ticket prestazioni sanitarie|prestazion[ei] sanitari|odontoiatr|fisioterap|poliambulator|servizio sanitario/.test(t);
+ const san=/\bart\.?\s*10\b[^\n]{0,30}\b18\b|ticket prestazioni sanitarie|prestazion[ei] sanitari|odontoiatr|fisioterap|poliambulator/.test(t);
  return{farm:name||med&&till&&!other?1:0,med:name||med||san?1:0}};
 
 /* Codici fiscali: 16 caratteri con lettere e cifre in posti fissi, quindi gli scambi tipici (O/0, S/5...) si correggono */
@@ -52,15 +52,17 @@ const worker=()=>W??=(async()=>{await Promise.all([load(TES+'tesseract.min.js'),
 const ocr=async c=>{clearTimeout(idle);const w=await late(worker(),90000);try{return(await late(w.recognize(c),90000)).data.text}catch(e){w.terminate();W=null;throw e}finally{if(W)idle=setTimeout(()=>{w.terminate();W=null},60000)}};
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);return[c,x]};
 const photo=async blob=>{const u=URL.createObjectURL(blob);try{const i=new Image;i.src=u;await i.decode();const k=Math.min(3,Math.max(1,1400/i.naturalWidth),2400/Math.max(i.naturalWidth,i.naturalHeight)),[c,x]=canvas(i.naturalWidth*k,i.naturalHeight*k);x.filter='grayscale(1) contrast(1.3)';x.drawImage(i,0,0,c.width,c.height);return c}finally{URL.revokeObjectURL(u)}};
+/* Alcuni PDF hanno un testo interno senza senso (caratteri non associati alle lettere): in quel caso si legge l'immagine */
+const legible=t=>{const s=t.replace(/\s/g,''),w=t.toLowerCase().match(/[a-zà-ù]{3,}/g)||[];return s.length>25&&(s.match(/[a-zà-ù0-9€.,]/gi)||[]).length>s.length*.7&&w.length>=4&&w.join('').length>s.length*.25};
 const pdf=async blob=>{await load(PDF+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=PDF+'pdf.worker.min.js';
  const task=pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false}),d=await late(task.promise,45000);
  try{let all='';const n=Math.min(d.numPages,6);
   for(let p=1;p<=n;p++){const rows=[];for(const t of(await(await d.getPage(p)).getTextContent()).items){if(!t.str?.trim())continue;const x=t.transform[4],y=t.transform[5];let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r)rows.push(r={y,i:[]});r.i.push([x,t.str,x+(t.width||0)])}
    all+=rows.sort((a,b)=>b.y-a.y).map(r=>r.i.sort((a,b)=>a[0]-b[0]).map((i,k,a)=>(k?i[0]-a[k-1][2]>9?'   ':' ':'')+i[1]).join('')).join('\n')+'\n'}
-  if(all.replace(/\s/g,'').length>25)return all;
+  if(legible(all))return all;
   all='';for(let p=1;p<=Math.min(n,2);p++){const g=await d.getPage(p),v=g.getViewport({scale:1}),q=g.getViewport({scale:Math.min(1800/v.width,2600/v.height)}),[c,x]=canvas(q.width,q.height);await g.render({canvasContext:x,viewport:q}).promise;all+=await ocr(c)+'\n'}
   return all}finally{task.destroy()}};
 let queue=Promise.resolve();
-self.leggiDocumento=blob=>{const run=async()=>{const h=new Uint8Array(await blob.slice(0,4).arrayBuffer()),isPdf=String.fromCharCode(...h)==='%PDF';const t=await(isPdf?pdf(blob):photo(blob).then(ocr));return{am:rank(t),txt:t.trim(),...kind(t),cf:codes(t),info:self.datiDaTesto&&!kind(t).cu?datiDaTesto(t):{}}};const r=queue.then(run);queue=r.catch(()=>{});return r};
+self.leggiDocumento=blob=>{const run=async()=>{const h=new Uint8Array(await blob.slice(0,4).arrayBuffer()),isPdf=String.fromCharCode(...h)==='%PDF';const t=await(isPdf?pdf(blob):photo(blob).then(ocr)),k=kind(t);return{am:rank(t),txt:t.trim(),...k,tipo:k.cu?'cu':self.genereDaTesto?genereDaTesto(t,k.farm?5:k.med?3:0):'',cf:codes(t),info:self.datiDaTesto&&!k.cu?datiDaTesto(t):{}}};const r=queue.then(run);queue=r.catch(()=>{});return r};
 self.importiDaTesto=rank;self.tipoDaTesto=kind;self.codiciDaTesto=codes;
 }
