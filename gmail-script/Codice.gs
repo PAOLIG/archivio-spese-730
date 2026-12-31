@@ -1,8 +1,10 @@
 /* Copia su Drive gli allegati (PDF e foto) delle mail con una certa etichetta.
-   Gira solo nel tuo account Google. Legge la posta senza modificarla e non invia nulla. */
+   Gira solo nel tuo account Google. Legge la posta senza modificarla. L'unica mail che invia è l'avviso a te stesso. */
 const ETICHETTA = '730';                  // nome esatto dell'etichetta in Gmail; per una sottoetichetta: Casa/730
 const CARTELLA = 'Scontrini da Gmail';    // creata in Il mio Drive; puoi spostarla o rinominarla
 const OGNI_ORE = 1;                       // valori ammessi: 1, 2, 4, 6, 8, 12
+const AVVISO = true;                      // mail a te stesso quando arrivano nuovi allegati; false per non riceverla
+const APP = 'https://paolig.github.io/archivio-spese-730/';
 
 /* Da eseguire una volta sola: fa la prima copia e attiva il controllo automatico */
 function attiva() {
@@ -17,9 +19,15 @@ function spegni() {
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
 }
 
+/* Manda subito un avviso di prova, per controllare che arrivi sul telefono */
+function provaAvviso() {
+  avvisa_(['Avviso di prova: nessun file nuovo']);
+}
+
 function copiaAllegati() {
   const fine = Date.now() + 4.5 * 60 * 1000, label = etichetta_(), memo = PropertiesService.getScriptProperties(), fatti = memo.getProperties();
-  let copiati = 0, errori = 0, trovate = 0, pagina;
+  const nuovi = [];
+  let gia = 0, errori = 0, trovate = 0, pagina;
   do {
     const filtro = { labelIds: [label], maxResults: 100 };
     if (pagina) filtro.pageToken = pagina;
@@ -27,20 +35,19 @@ function copiaAllegati() {
     for (const { id } of r.messages || []) {
       trovate++;
       if (fatti['v' + id]) continue;
-      if (Date.now() > fine) { console.log('Tempo finito: continuo al prossimo giro. Copiati: ' + copiati); return; }
+      if (Date.now() > fine) { console.log('Tempo finito: continuo al prossimo giro. Copiati: ' + nuovi.length); avvisa_(nuovi); return; }
       try {
         const m = Gmail.Users.Messages.get('me', id, { format: 'full' });
-        const L = allegati_(m.payload), chi = testata_(m.payload, 'From').split('<')[0].replace(/"/g, '').trim();
-        const altri = scartati_(m.payload, L);
-        console.log('Mail di ' + chi + ' del ' + giorno_(m) + ': ' + (L.length ? L.length + ' allegati da copiare' : 'nessun PDF o foto allegati') + (altri.length ? '. Ignorati: ' + altri.join(', ') : ''));
+        const L = allegati_(m.payload), chi = mittente_(m), altri = scartati_(m.payload, L);
+        console.log('Mail di ' + chi + ' del ' + giorno_(m) + ': ' + (L.length ? L.length + ' PDF o foto' : 'nessun PDF o foto allegati') + (altri.length ? '. Ignorati: ' + altri.join(', ') : ''));
         for (const p of L) {
           const chiave = 'a' + id + '.' + p.partId;
-          if (fatti[chiave]) continue;
+          if (fatti[chiave]) { gia++; continue; }
           const dati = p.body.attachmentId ? Gmail.Users.Messages.Attachments.get('me', id, p.body.attachmentId).data : p.body.data;
           const nome = nome_(m, p), tipo = tipo_(p);
           Drive.Files.create({ name: nome, mimeType: tipo, parents: [cartella_(memo)] }, Utilities.newBlob(byte_(dati), tipo, nome), { fields: 'id' });
           memo.setProperty(chiave, '1');
-          copiati++;
+          nuovi.push(nome);
         }
         memo.setProperty('v' + id, '1');
       } catch (e) {
@@ -50,7 +57,25 @@ function copiaAllegati() {
     }
     pagina = r.nextPageToken;
   } while (pagina);
-  console.log('Mail con etichetta "' + ETICHETTA + '": ' + trovate + '. Allegati copiati ora: ' + copiati + (errori ? '. Mail con errori: ' + errori : ''));
+  console.log('Mail con etichetta "' + ETICHETTA + '": ' + trovate + '. Allegati copiati ora: ' + nuovi.length + (gia ? '. Già copiati in precedenza: ' + gia : '') + (errori ? '. Mail con errori: ' + errori : ''));
+  avvisa_(nuovi);
+}
+
+/* Se l'avviso non parte, i file sono comunque su Drive */
+function avvisa_(nomi) {
+  if (!AVVISO || !nomi.length) return;
+  try {
+    const n = nomi.length;
+    MailApp.sendEmail({
+      to: Gmail.Users.getProfile('me').emailAddress,
+      name: 'Archivio spese 730',
+      subject: n === 1 ? 'Archivio 730: 1 nuovo allegato da importare' : 'Archivio 730: ' + n + ' nuovi allegati da importare',
+      body: nomi.map(x => '- ' + x).join('\n') + '\n\nApri l\'app: ' + APP + '\nPoi tocca Aggiungi > Prendi da Drive e apri la cartella "' + CARTELLA + '".'
+    });
+    console.log('Avviso inviato');
+  } catch (e) {
+    console.error('Avviso non inviato: ' + e.message);
+  }
 }
 
 function etichetta_() {
@@ -109,9 +134,14 @@ function tipo_(p) {
 
 /* "2026-12-10 Mittente - allegato.pdf": l'app ricava da qui data e descrizione */
 function nome_(m, p) {
-  const da = testata_(m.payload, 'From'), chi = (da.split('<')[0].replace(/"/g, '').trim() || da.replace(/[<>]/g, '').trim() || 'Mail');
+  const chi = mittente_(m);
   const pulito = s => s.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
   return giorno_(m) + ' ' + pulito(chi).replace(/ - /g, ' ').slice(0, 60) + ' - ' + pulito(p.filename);
+}
+
+function mittente_(m) {
+  const da = testata_(m.payload, 'From');
+  return da.split('<')[0].replace(/"/g, '').trim() || da.replace(/[<>]/g, '').trim() || 'Mail';
 }
 
 function testata_(p, n) {

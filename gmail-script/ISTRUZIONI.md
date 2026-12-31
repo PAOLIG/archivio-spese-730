@@ -1,6 +1,6 @@
 # Scontrini da Gmail a Drive
 
-Lo script gira nel tuo account Google: ogni ora copia su Drive gli allegati PDF e foto delle mail con l'etichetta scelta. Non modifica la posta e non invia nulla.
+Lo script gira nel tuo account Google: ogni ora copia su Drive gli allegati PDF e foto delle mail con l'etichetta scelta. Non modifica la posta. Quando copia nuovi allegati manda un avviso via mail a te stesso.
 
 1. **Etichetta.** In Gmail crea l'etichetta `730` e mettila sulle mail con scontrini e fatture. Con un filtro puoi farlo in automatico, per esempio per mittente.
 2. **Progetto.** Apri https://script.google.com con lo stesso account e tocca **Nuovo progetto**. Dagli un nome, per esempio "Scontrini 730".
@@ -15,6 +15,7 @@ Nell'app: **Aggiungi** > **Prendi da Drive**, poi scegli i file.
 - Leggere la posta: Google non permette di limitarlo a un'etichetta. Il codice legge solo le mail con l'etichetta indicata.
 - Creare file su Drive e gestire solo quelli creati dallo script.
 - Attivare il controllo a orario.
+- Inviare mail a tuo nome: serve solo per l'avviso, che va al tuo stesso indirizzo. Per non riceverlo metti `AVVISO = false`.
 
 ## Da sapere
 - Non copia fatture `.xml` o `.p7m`, né le piccole immagini dentro il testo della mail. Se la mail contiene solo un link alla fattura, scaricala tu.
