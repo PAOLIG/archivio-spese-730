@@ -1,5 +1,5 @@
 /* Legge l'importo da foto e PDF dentro il browser: nessun file viene inviato.
-   leggiDocumento(blob) -> {am: [{v: numero, s: punteggio}] dal più probabile, farm: 1 se è di una farmacia, med: 1 se è una spesa sanitaria, cf: codici fiscali letti, txt: testo letto}. */
+   leggiDocumento(blob) -> {am: [{v: numero, s: punteggio}] dal più probabile, farm: 1 se è di una farmacia, med: 1 se è una spesa sanitaria, cf: codici fiscali letti, txt: testo letto, info: dati del documento (dati.js)}. */
 {
 const LIB=new URL('lib/',document.baseURI).href,PDF=LIB,TES=LIB,CORE=LIB.slice(0,-1);
 const loaded={};
@@ -26,16 +26,19 @@ const rank=text=>{const L=text.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).
 const fold=t=>t.toLowerCase().normalize('NFD').replace(/[^a-z0-9|!]/g,'').replace(/[nh]/g,'m').replace(/[tl1|!j]/g,'i').replace(/0/g,'o').replace(/5/g,'s').replace(/8/g,'b');
 const like=(text,word,k)=>{const p=fold(word);let d=Array.from({length:p.length+1},(_,i)=>i);for(const c of text){const n=[0];for(let i=1;i<=p.length;i++)n[i]=Math.min(d[i-1]+(p[i-1]===c?0:1),d[i]+1,n[i-1]+1);d=n;if(d[p.length]<=k)return true}return false};
 /* farm: il nome dice farmacia, oppure è uno scontrino con le diciture sanitarie. med: solo diciture sanitarie. Una CU non conta */
-const kind=text=>{const t=text.toLowerCase(),all=fold(text),lines=text.split('\n').filter(l=>/[a-z]{3}/i.test(l)),top=lines.slice(0,8).map(fold);if(like(all,'certificazione unica',2))return{farm:0,med:0};
+const kind=text=>{const t=text.toLowerCase(),all=fold(text),lines=text.split('\n').filter(l=>/[a-z]{3}/i.test(l)),top=lines.slice(0,8).map(fold);if(like(all,'certificazione unica',2))return{farm:0,med:0,cu:1};
  const name=/farmac/.test(t)||top.some(l=>like(l,'farmacia',1)),med=['dispositivo medico','dispositivi medici','totale detraibile'].some(w=>like(all,w,2))||['disp.medico','tipi spesa 730','medicinale','medicinali'].some(w=>like(all,w,1));
- const till=like(all,'documento commerciale',4)||like(all,'di vendita o prestazione',3),other=/ottic|occhial|lenti|dentist|odontoiatr|ortoped|sanitaria/.test(t);return{farm:name||med&&till&&!other?1:0,med:name||med?1:0}};
+ const till=like(all,'documento commerciale',4)||like(all,'di vendita o prestazione',3),other=/ottic|occhial|lenti|dentist|odontoiatr|ortoped|sanitaria/.test(t);
+ /* Fatture sanitarie: esenzione IVA dell'art. 10 n. 18, ticket, prestazioni mediche */
+ const san=/\bart\.?\s*10\b[^\n]{0,30}\b18\b|ticket prestazioni sanitarie|prestazion[ei] sanitari|odontoiatr|fisioterap|poliambulator|servizio sanitario/.test(t);
+ return{farm:name||med&&till&&!other?1:0,med:name||med||san?1:0}};
 
 /* Codici fiscali: 16 caratteri con lettere e cifre in posti fissi, quindi gli scambi tipici (O/0, S/5...) si correggono */
 const DIG={O:0,Q:0,D:0,I:1,L:1,J:1,Z:2,S:5,B:8,G:6,T:7,A:4},LET={0:'O',1:'I',2:'Z',5:'S',8:'B',6:'G',4:'A',7:'T'},NUM=new Set([6,7,9,10,12,13,14]);
 const cfNorm=w=>{let o='',fix=0;for(let i=0;i<16;i++){const c=w[i];if(NUM.has(i)){if(/\d/.test(c))o+=c;else if(c in DIG){o+=DIG[c];fix++}else if(/[MNPRUV]/.test(c))o+=c;else return null}else if(/[A-Z]/.test(c))o+=c;else if(c in LET){o+=LET[c];fix++}else return null}return{o,fix}};
 const ODD=[1,0,5,7,9,13,15,17,19,21,2,4,18,20,11,3,6,8,12,14,16,10,22,25,24,23];
 self.cfValido=c=>{if(!/^[A-Z]{6}[\dLMNPQRSTUV]{2}[ABCDEHLMPRST][\dLMNPQRSTUV]{2}[A-Z][\dLMNPQRSTUV]{3}[A-Z]$/.test(c))return false;let s=0;for(let i=0;i<15;i++){const n=/\d/.test(c[i])?+c[i]:c.charCodeAt(i)-65;s+=i%2?n:ODD[n]}return c.charCodeAt(15)-65===s%26};
-const codes=text=>{const m=new Map;for(const l of text.toUpperCase().split('\n')){const j=l.replace(/[^A-Z0-9]/g,'');for(let i=0;i+16<=j.length;i++){const w=j.slice(i,i+16),n=cfNorm(w);if(!n)continue;const raw=cfValido(w),ok=raw||cfValido(n.o);if(n.fix>3&&!ok)continue;m.set(raw?w:n.o,ok?1:0)}}return[...m].map(([c,ok])=>({c,ok})).sort((a,b)=>b.ok-a.ok).slice(0,40)};
+const codes=text=>{const m=new Map;for(const l of text.toUpperCase().split('\n')){/* Il codice di chi emette sta accanto alla partita IVA */if(/P\.?\s?IVA|\bIBAN\b/.test(l))continue;const at=new Set;let j='';for(const m of l.matchAll(/[A-Z0-9]+/g)){at.add(j.length);j+=m[0]}at.add(j.length);for(let i=0;i+16<=j.length;i++){const w=j.slice(i,i+16),n=cfNorm(w);if(!n)continue;const raw=cfValido(w),ok=raw||cfValido(n.o);if(n.fix>3&&!ok)continue;const o=raw?w:n.o,day=+o.slice(9,11);m.set(o,ok&&at.has(i)&&at.has(i+16)&&[...at].filter(x=>x>i&&x<i+16).length<2&&!(day<1||day>71||day>31&&day<41)?1:0)}}return[...m].map(([c,ok])=>({c,ok})).sort((a,b)=>b.ok-a.ok).slice(0,40)};
 /* Quale familiare: codice uguale, o con al massimo 2 caratteri letti male se nessun altro è vicino. Due familiari trovati = null */
 self.cfDiChi=(cf,ppl)=>{const hit=new Set;for(const{c}of cf){const a=cfNorm(c)?.o||c,d=ppl.filter(p=>p.cf).map(p=>{const b=cfNorm(p.cf)?.o||p.cf;let n=0;for(let i=0;i<16;i++)n+=a[i]!==b[i];return{p,n}}).sort((x,y)=>x.n-y.n);if(d[0]&&d[0].n<=2&&(!d[1]||d[1].n-d[0].n>=2))hit.add(d[0].p.id)}return hit.size===1?[...hit][0]:hit.size?null:''};
 
@@ -52,12 +55,12 @@ const photo=async blob=>{const u=URL.createObjectURL(blob);try{const i=new Image
 const pdf=async blob=>{await load(PDF+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=PDF+'pdf.worker.min.js';
  const task=pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false}),d=await late(task.promise,45000);
  try{let all='';const n=Math.min(d.numPages,6);
-  for(let p=1;p<=n;p++){const rows=[];for(const t of(await(await d.getPage(p)).getTextContent()).items){if(!t.str?.trim())continue;const x=t.transform[4],y=t.transform[5];let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r)rows.push(r={y,i:[]});r.i.push([x,t.str])}
-   all+=rows.sort((a,b)=>b.y-a.y).map(r=>r.i.sort((a,b)=>a[0]-b[0]).map(i=>i[1]).join(' ')).join('\n')+'\n'}
+  for(let p=1;p<=n;p++){const rows=[];for(const t of(await(await d.getPage(p)).getTextContent()).items){if(!t.str?.trim())continue;const x=t.transform[4],y=t.transform[5];let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r)rows.push(r={y,i:[]});r.i.push([x,t.str,x+(t.width||0)])}
+   all+=rows.sort((a,b)=>b.y-a.y).map(r=>r.i.sort((a,b)=>a[0]-b[0]).map((i,k,a)=>(k?i[0]-a[k-1][2]>9?'   ':' ':'')+i[1]).join('')).join('\n')+'\n'}
   if(all.replace(/\s/g,'').length>25)return all;
   all='';for(let p=1;p<=Math.min(n,2);p++){const g=await d.getPage(p),v=g.getViewport({scale:1}),q=g.getViewport({scale:Math.min(1800/v.width,2600/v.height)}),[c,x]=canvas(q.width,q.height);await g.render({canvasContext:x,viewport:q}).promise;all+=await ocr(c)+'\n'}
   return all}finally{task.destroy()}};
 let queue=Promise.resolve();
-self.leggiDocumento=blob=>{const run=async()=>{const h=new Uint8Array(await blob.slice(0,4).arrayBuffer()),isPdf=String.fromCharCode(...h)==='%PDF';const t=await(isPdf?pdf(blob):photo(blob).then(ocr));return{am:rank(t),txt:t.trim(),...kind(t),cf:codes(t)}};const r=queue.then(run);queue=r.catch(()=>{});return r};
+self.leggiDocumento=blob=>{const run=async()=>{const h=new Uint8Array(await blob.slice(0,4).arrayBuffer()),isPdf=String.fromCharCode(...h)==='%PDF';const t=await(isPdf?pdf(blob):photo(blob).then(ocr));return{am:rank(t),txt:t.trim(),...kind(t),cf:codes(t),info:self.datiDaTesto&&!kind(t).cu?datiDaTesto(t):{}}};const r=queue.then(run);queue=r.catch(()=>{});return r};
 self.importiDaTesto=rank;self.tipoDaTesto=kind;self.codiciDaTesto=codes;
 }

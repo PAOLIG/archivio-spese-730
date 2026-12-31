@@ -20,6 +20,10 @@ Prima ricarica l'app su tutti i dispositivi. Poi in Elenchi > Archivio di prova 
 Se hai già inserito delle prove nell'archivio reale, tocca invece **Quello inserito finora è di prova**.
 Alla fine: **Passa all'archivio reale**. **Elimina le prove** mette nel cestino di Drive i soli file di prova.
 
+## Dati letti dai documenti
+Da foto e PDF l'app ricava, se ci sono: chi ha emesso il documento, intestatario, numero, date, oggetto, importo e tipo di pagamento. Compone la descrizione e il nome del file. Ogni campo si può correggere. In Archivio il campo **Cerca** guarda tutti gli anni. Per i documenti già inseriti: apri il documento e tocca **Leggi i dati dal documento**.
+La lettura avviene sul dispositivo; i dati ricavati vengono salvati, non cifrati, nei file dati su Drive.
+
 ## Altri dispositivi
 Apri lo stesso indirizzo e accedi con lo stesso account Google: elenchi e documenti compaiono da soli. I dati condivisi stanno nella cartella dell'archivio, nei file "Archivio spese 730 - dati": non eliminarli.
 I codici fiscali vanno su Drive solo cifrati, con una password che scegli in Elenchi. Va inserita una volta per dispositivo e non si può recuperare: se la dimentichi, ne imposti una nuova.
