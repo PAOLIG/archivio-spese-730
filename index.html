@@ -203,7 +203,10 @@ const go=v=>{$('#toast').hidden=true;view=v;render(1);if(!draft)setTimeout(share
 /* File arrivati con "Condividi" da un'altra app (sw.js). Se c'è un inserimento aperto aspettano che finisca */
 let sharing=false;const shared=async()=>{if(sharing||!self.caches)return;sharing=true;try{if(!await caches.has('condivisi'))return;const c=await caches.open('condivisi'),K=[...await c.keys()].sort((a,b)=>a.url<b.url?-1:1);if(!K.length)return;
   if(draft&&(draft.edit||draft.files.length||adding))return toast('Termina questo documento: poi apro il file condiviso');
-  const L=[];for(const k of K){const r=await c.match(k),b=await r.blob(),name=decodeURIComponent(r.headers.get('x-nome')||'scansione.pdf');if(/^image\/|^application\/pdf$/.test(b.type)||/\.(pdf|jpe?g|png|heic|webp)$/i.test(name))L.push({name,blob:/\.pdf$/i.test(name)&&b.type!=='application/pdf'?new Blob([b],{type:'application/pdf'}):b})}
+  const L=[];for(const k of K){const r=await c.match(k),b=await r.blob();let name=decodeURIComponent(r.headers.get('x-nome')||'scansione.pdf');
+   /* Alcune app non dichiarano il tipo: si riconosce il PDF dai primi byte */
+   if(b.type!=='application/pdf'&&!/\.pdf$/i.test(name)&&(await b.slice(0,5).text())==='%PDF-')name+='.pdf';
+   if(/^image\/|^application\/pdf$/.test(b.type)||/\.(pdf|jpe?g|png|heic|webp)$/i.test(name))L.push({name,blob:/\.pdf$/i.test(name)&&b.type!=='application/pdf'?new Blob([b],{type:'application/pdf'}):b})}
   if(!L.length){await caches.delete('condivisi');return toast('Si possono aggiungere solo foto e PDF')}
   draft??=fresh();go('new');await addFiles(L);await caches.delete('condivisi');saveDraft()}catch(e){console.warn('Condivisi:',e);toast('Non riesco ad aprire il file condiviso')}finally{sharing=false}};
 const fresh=()=>({sp:ar(),files:[],cat:'',who:S.ppl.length===1?S.ppl[0].id:'',date:now(),year:new Date().getFullYear(),amtS:'',desc:''});
