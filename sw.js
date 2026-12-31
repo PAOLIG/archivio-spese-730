@@ -1,6 +1,6 @@
 /* App apribile senza rete. Pagine e codice: prima la rete, poi la copia salvata. Librerie: prima la copia salvata. */
 const pad=n=>String(n).padStart(3,'0');
-const V='spese-7',CORE=['./','index.html','lettura.js','dati.js','ritaglio.js','config.js','cifra.js','sync.js','stampa.js','drive.js','manifest.webmanifest','icona-192.png'];
+const V='spese-8',CORE=['./','index.html','lettura.js','dati.js','ritaglio.js','config.js','cifra.js','sync.js','stampa.js','drive.js','manifest.webmanifest','icona-192.png'];
 addEventListener('install',e=>{skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))))});
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('spese-')&&x!==V).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);

@@ -83,9 +83,11 @@ self.datiDaTesto=text=>{const L=text.split('\n').filter(l=>l.trim()),t=L.join('\
  /* Il timbro di una marca da bollo ha data e ora proprie, precedenti al documento */
  if(o.dt&&o.dp&&o.dp<o.dt&&!/data\s+(e ora\s+)?(di\s+|del\s+)?pagamento/i.test(t))o.dp='';
  o.pm=pay(L);if(!(o.pm==='Bonifico'&&!/data\s+(di\s+)?pagamento/i.test(t))){}else o.dp='';
- const pol=genereDaTesto(t)==='ass',h=pol&&holder(L);if(h)o.owl=1;o.ow=h||owner(L,t);o.is=issuer(L);if(pol){const g=t.match(/\btarga\b[^\n]{0,20}?\b([A-Z]{2}\s?\d{3}\s?[A-Z]{2}|[A-Z]{2}\s?\d{5})\b/i);if(g)o.ob=(/motocicl|ciclomotor/i.test(t)?'Moto ':/autovettur/i.test(t)?'Auto ':'Veicolo ')+g[1].toUpperCase().replace(/\s/g,'')}
+ const pol=genereDaTesto(t)==='ass',h=pol&&holder(L);if(h)o.owl=1;o.ow=h||owner(L,t);o.is=issuer(L);if(pol){const g=t.match(/\btarga\b[^\n]{0,20}?\b([A-Z]{2}\s?\d{3}\s?[A-Z]{2}|[A-Z]{2}\s?\d{5})\b/i);if(g)o.ob=(/motocicl|ciclomotor/i.test(t)?'Moto ':/autovettur/i.test(t)?'Auto ':'Veicolo ')+g[1].toUpperCase().replace(/\s/g,'');
+  /* Polizze auto e moto: per il 730 può contare solo la garanzia infortuni del conducente */
+  if(g){const l=L.find(l=>/infortuni\s+(del\s+)?conducente/i.test(l)&&/\d,\d{2}(?!\d)/.test(l)),a=l?.match(/\d{1,3}(?:\.\d{3})*,\d{2}(?!\d)/g)?.at(-1);o.ded=a?+a.replace(/\./g,'').replace(',','.'):0}}
  else if(!till)o.ob=thing(L);
  const iuv=t.match(/\bIUV\b\D{0,40}(\d{15,18})\b/),av=t.match(/(?<!\d)3((?:\s?\d){17})(?!\s?\d)/);if(iuv||/codice avviso|pagopa/i.test(t)&&av)o.iuv=iuv?iuv[1]:av[1].replace(/\s/g,'');
  if(n?.nk==='fatt.'||/^\W*(fattura|ricevuta)\b/im.test(t)&&!till)o.fat=1;
- for(const k in o)if(!o[k])delete o[k];return o};
+ for(const k in o)if(!o[k]&&k!=='ded')delete o[k];return o};
 }

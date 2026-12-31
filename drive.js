@@ -103,7 +103,7 @@ const UPM='?uploadType=multipart&fields=id,modifiedTime',DATI='application/json'
 let purge=[];const pull=async()=>{purge=[];const q="appProperties has { key='app730' and value='dati' } and trashed=false";let L=[],pg='';
  do{const r=await call(API+'files?pageSize=100&fields=nextPageToken,files(id,modifiedTime)&q='+encodeURIComponent(q)+(pg?'&pageToken='+pg:''));L=L.concat(r.files);pg=r.nextPageToken}while(pg);
  for(const f of L)if(data.S.ver[f.id]!==f.modifiedTime){let o;try{o=await call(API+'files/'+f.id+'?alt=media')}catch(e){if(e instanceof Stop||e.code!==404&&!(e instanceof SyntaxError))throw e;continue}
-  data.merge(o);if(o?.v===1){purge.push(f.id);if(f.id===data.S.fid)data.S.fid='';data.S.dirty=true}else if(!(o?.v>4))data.S.ver[f.id]=f.modifiedTime;await data.save()}
+  data.merge(o);if(o?.v===1){purge.push(f.id);if(f.id===data.S.fid)data.S.fid='';data.S.dirty=true}else if(!(o?.v>5))data.S.ver[f.id]=f.modifiedTime;await data.save()}
  if(data.S.fid&&!L.some(f=>f.id===data.S.fid)){const g=await call(API+'files/'+data.S.fid+'?fields=trashed').catch(e=>{if(e.code===404)return null;throw e});if(!g||g.trashed){data.S.fid='';data.S.dirty=true}}
  st.pulled=true};
 const push=async()=>{data.commit();const to=(st.root||st.sets[''].root||st.sets.t.root)?.id;if(!to&&!data.S.fid)return;

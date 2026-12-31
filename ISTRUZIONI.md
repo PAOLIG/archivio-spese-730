@@ -24,6 +24,9 @@ Alla fine: **Passa all'archivio reale**. **Elimina le prove** mette nel cestino 
 Da foto e PDF l'app ricava, se ci sono: chi ha emesso il documento, intestatario, numero, date, oggetto, importo e tipo di pagamento. Compone la descrizione e il nome del file. Ogni campo si può correggere. In Archivio il campo **Cerca** guarda tutti gli anni. Per i documenti già inseriti: apri il documento e tocca **Leggi i dati dal documento**.
 La lettura avviene sul dispositivo; i dati ricavati vengono salvati, non cifrati, nei file dati su Drive.
 
+## Importo detraibile
+Se per il 730 conta solo una parte della cifra pagata, scrivila in **Importo detraibile**; vuoto significa tutto l'importo. In Archivio il totale "Per il 730" usa questa cifra, "Pagato in tutto" quella intera. Per le polizze auto e moto l'app propone la sola garanzia infortuni del conducente, o zero: è una proposta da verificare con il CAF.
+
 ## Scanner Epson
 Una pagina web non può comandare uno scanner in rete. Le scansioni arrivano così:
 - **Dal telefono**: scansiona con l'app Epson, tocca Condividi e scegli **Spese 730**. Serve l'app installata da Chrome su Android. Funziona anche per foto e PDF di altre app, per esempio gli allegati della posta.
